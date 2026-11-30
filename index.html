@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/teardown.css">
 
 <script>
 /* Inline and blocking on purpose: the theme has to be on <html> before
@@ -179,6 +180,55 @@
     </div>
 
     <div class="grid" id="workGrid"></div>
+  </div>
+</section>
+
+<!-- ======================= TEARDOWN =====================
+     The optical mark reader, taken apart on one scroll axis. The
+     method section below is the short read; this is the long one,
+     and the only place on the page where the work is shown rather
+     than described.
+================================================================= -->
+<section class="td" id="teardown" aria-labelledby="tdKick">
+  <div class="td__cam">
+    <canvas class="td__c" aria-hidden="true"></canvas>
+
+    <p class="td__k mono" id="tdKick" data-i18n="td.kick"></p>
+
+    <div class="td__w">
+      <article class="td__s" hidden>
+        <span class="td__n">01</span>
+        <h3 class="td__t" data-i18n="td.t0"></h3>
+        <p class="td__d" data-i18n="td.d0"></p>
+      </article>
+      <article class="td__s" hidden>
+        <span class="td__n">02</span>
+        <h3 class="td__t" data-i18n="td.t1"></h3>
+        <p class="td__d" data-i18n="td.d1"></p>
+      </article>
+      <article class="td__s" hidden>
+        <span class="td__n">03</span>
+        <h3 class="td__t" data-i18n="td.t2"></h3>
+        <p class="td__d" data-i18n="td.d2"></p>
+      </article>
+      <article class="td__s" hidden>
+        <span class="td__n">04</span>
+        <h3 class="td__t" data-i18n="td.t3"></h3>
+        <p class="td__d" data-i18n="td.d3"></p>
+      </article>
+      <article class="td__s" hidden>
+        <span class="td__n">05</span>
+        <h3 class="td__t" data-i18n="td.t4"></h3>
+        <p class="td__d" data-i18n="td.d4"></p>
+      </article>
+      <article class="td__s" hidden>
+        <span class="td__n">06</span>
+        <h3 class="td__t" data-i18n="td.t5"></h3>
+        <p class="td__d" data-i18n="td.d5"></p>
+      </article>
+    </div>
+
+    <div class="td__bar" aria-hidden="true"><i></i></div>
   </div>
 </section>
 

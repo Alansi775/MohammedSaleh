@@ -6,6 +6,7 @@
 import { T, LANGS, DIR, LANG_LEVELS } from './i18n.js';
 import { LINKS, METRICS, PIPELINE, PROJECTS, FILTERS, SKILLS, EXPERIENCE } from './data.js';
 import { initField } from './field.js';
+import { initTeardown } from './teardown.js';
 import { initSystem } from './scenes.js';
 import { initAssistant, relabelAssistant } from './assistant.js';
 import { initLightbox } from './lightbox.js';
@@ -801,6 +802,7 @@ function boot(){
   initMenu();
   initCopy();
   initField($('#field'));
+  initTeardown($('#teardown'));
   initSystem({ t, PIPELINE });
   initAssistant({ t, lang: () => lang });
   initLightbox({ t });

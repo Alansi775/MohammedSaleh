@@ -1,0 +1,94 @@
+/* ==================================================================
+   THE TEARDOWN
+
+   A tall section whose only job is to give the teardown somewhere to
+   happen. The runway is height; the frame is the sticky box inside
+   it. Nothing here animates on its own: every value comes from
+   teardown.js, which reads the scroll position.
+================================================================== */
+.td{
+  position:relative;
+  height:620vh;                /* the runway */
+  background:var(--bg);
+}
+.td__cam{
+  position:sticky; top:0;
+  height:100svh;
+  display:grid; place-items:center;
+  overflow:hidden;
+}
+.td__c{
+  grid-area:1 / 1;
+  justify-self:stretch; align-self:stretch;
+  width:100%; height:100%;
+  pointer-events:none;
+}
+
+.td__k{
+  position:absolute; top:clamp(84px,12vh,124px); left:0; right:0;
+  text-align:center; z-index:2;
+}
+
+/* The words sit in one cell, stacked, so each arrives in the same
+   place and the eye never hunts for the next line. They are pinned
+   low — the object owns the middle of the frame. */
+.td__w::before{
+  content:''; position:absolute; inset:-40px -20vw -20vh;
+  z-index:-1; pointer-events:none;
+  background:linear-gradient(to top,
+    var(--bg) 24%,
+    color-mix(in srgb, var(--bg) 82%, transparent) 54%,
+    transparent 100%);
+}
+.td__w{
+  position:relative;
+  grid-area:1 / 1;
+  justify-self:center; align-self:end;
+  display:grid;
+  width:min(640px, calc(100vw - 2 * var(--gut, 24px)));
+  padding-bottom:clamp(74px,12vh,132px);
+  z-index:1; text-align:center;
+}
+.td__s{
+  grid-area:1 / 1;
+  opacity:var(--in,0);
+  transform:translateY(calc((1 - var(--in,0)) * 18px));
+  will-change:opacity, transform;
+}
+.td__n{
+  display:block; margin-bottom:12px;
+  font-family:var(--ff-mono); font-size:10.5px; font-weight:600;
+  letter-spacing:.2em; color:var(--accent);
+}
+.td__t{
+  font-size:clamp(26px,3.6vw,46px);
+  font-weight:600; letter-spacing:-.032em; line-height:1.1;
+  text-wrap:balance;
+}
+.td__d{
+  margin:14px auto 0; max-width:48ch;
+  font-size:clamp(14px,1.25vw,16.5px); line-height:1.6;
+  color:var(--muted); text-wrap:pretty;
+}
+
+.td__bar{
+  position:absolute; left:0; right:0; bottom:0; height:2px;
+  z-index:3; background:var(--line-soft);
+}
+.td__bar i{ display:block; height:100%; width:0; background:var(--accent); }
+
+@media (max-width:820px){
+  .td{ height:520vh; }
+  .td__w{ padding-bottom:clamp(60px,10vh,96px); }
+}
+
+/* With motion reduced the teardown stops being a teardown and
+   becomes what it describes: six statements, in order, held still,
+   over one frame of the drawing. */
+@media (prefers-reduced-motion:reduce){
+  .td{ height:auto; }
+  .td__cam{ position:static; height:auto; padding-block:var(--sec); }
+  .td__c{ height:60vh; }
+  .td__w{ position:static; align-self:auto; display:grid; gap:var(--sec); padding-bottom:0; }
+  .td__s{ grid-area:auto; opacity:1; transform:none; }
+}
