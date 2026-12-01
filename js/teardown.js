@@ -142,13 +142,18 @@ function buildArm() {
   const shape = (pts, lift, a, w) => hand.push({
     p: pts.map(([u, v]) => [HX + u, lift, v]), a, w
   });
+  /* Each corner sweeps its own quadrant. Two of them were sweeping
+     the wrong one, which gives an outline that doubles back on
+     itself — it still plots as a rounded rectangle and still comes
+     out wrong everywhere it is used as a shape. */
   const rrect = (u0, u1, v0, v1, r, n = 7) => {
-    const out = [], C = [[u1 - r, v1 - r, 0], [u1 - r, v0 + r, -Math.PI / 2],
-                        [u0 + r, v0 + r, Math.PI], [u0 + r, v1 - r, Math.PI / 2]];
-    C.forEach(([cu, cv, a0], k) => {
-      const dir = k === 0 || k === 3 ? 1 : 1;
+    const out = [], C = [[u1 - r, v1 - r,  Math.PI / 2],
+                         [u1 - r, v0 + r,  0],
+                         [u0 + r, v0 + r, -Math.PI / 2],
+                         [u0 + r, v1 - r, -Math.PI]];
+    C.forEach(([cu, cv, a0]) => {
       for (let i = 0; i <= n; i++) {
-        const a = a0 - i / n * Math.PI / 2 * dir;
+        const a = a0 - i / n * Math.PI / 2;
         out.push([cu + Math.cos(a) * r, cv + Math.sin(a) * r]);
       }
     });

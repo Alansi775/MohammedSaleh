@@ -6,15 +6,13 @@ import { loadMesh, loadHull, place, edges, Depth, occlude, strokeVisible } from 
 const ctx = document.getElementById('c').getContext('2d');
 const FOV = 1250, NEAR = 10;
 const SPEC = [
-  ['motor-screws',   38, 1], ['motor-bell',     26, 0],
-  ['motor-magnets',  24, 1], ['motor-windings', 12, 1],
-  ['motor-stator',    9, 0], ['motor-shaft',    -4, 0],
-  ['motor-base',    -14, 0],
+  ['myo-pods', 0, 0], ['myo-sensors', 0, 1], ['myo-links', 0, 0],
 ];
 const parts = [];
 for (const [n, dy, acc] of SPEC)
   parts.push({ mesh: await loadMesh(`../../models/${n}.json`),
-               hull: await loadHull(`../../models/${n}-hull.json`), dy, acc });
+               hull: await loadHull(`../../models/${n.startsWith('myo') ? 'myo-pods' : n}-hull.json`),
+               dy, acc, noHull: n !== 'myo-pods' && n.startsWith('myo') });
 const aim = (eye, look) => {
   const dx=look[0]-eye[0], dy=look[1]-eye[1], dz=look[2]-eye[2];
   const r=Math.hypot(dx,dz)||1e-4;
@@ -30,9 +28,9 @@ const mk = (cam) => (p) => {
   return { x: cam.ox + x1*k, y: 280 - y1*k, k, z: z1 };
 };
 const SHOTS = [
-  { exp:0, eye:[-120, 150, -330], look:[0, 8, 0],  zoom:1 },
-  { exp:1, eye:[-150, 120, -430], look:[0, 34, 0], zoom:1 },
-  { exp:0, eye:[ 210,  28, -180], look:[0, 10, 0], zoom:1.3 },
+  { exp:0, eye:[-40, 120, -300], look:[0, 0, 0], zoom:1 },
+  { exp:0, eye:[-260, 40, -210], look:[0, 0, 0], zoom:1 },
+  { exp:0, eye:[  10, 300, -40], look:[0, 0, 0], zoom:1 },
 ];
 let i = 0;
 ctx.lineCap='round';
@@ -42,7 +40,7 @@ for (const sh of SHOTS) {
   const project = mk(cam); i++;
   const depth = Depth(1500, 560, 2);
   depth.clear();
-  for (const p of parts) occlude(p.hull, place({ at:[0, p.dy*sh.exp, 0] }), depth, project);
+  for (const p of parts) if (!p.noHull) occlude(p.hull, place({ at:[0, p.dy*sh.exp, 0] }), depth, project);
   for (const p of parts) {
     const pl = place({ at:[0, p.dy*sh.exp, 0] });
     edges(p.mesh, pl, sh.eye, (A,B,hard)=>{

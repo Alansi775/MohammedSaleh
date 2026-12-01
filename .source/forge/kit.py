@@ -318,3 +318,50 @@ def write_hull(path, m, scale=1.0, zup=True):
     with open(path, 'w') as f:
         json.dump({'v': verts, 'f': F}, f)
     return len(F) // 3
+
+
+def rrect(w, h, r, n=5):
+    """A rounded rectangle in (u, v), traced once round, clockwise.
+
+    Each corner has to sweep its own quadrant. Getting two of them
+    wrong gives an outline that doubles back on itself, which still
+    looks like a rounded rectangle when the points are plotted and
+    is not orientable when they are lofted: consecutive fan
+    triangles come out with opposite normals and every edge of the
+    part then reads as a crease.
+    """
+    out = []
+    r = min(r, w / 2, h / 2)
+    cs = [( w / 2 - r,  h / 2 - r,  math.pi / 2),   # top right: 90 -> 0
+          ( w / 2 - r, -h / 2 + r,  0),             # bottom right: 0 -> -90
+          (-w / 2 + r, -h / 2 + r, -math.pi / 2),   # bottom left
+          (-w / 2 + r,  h / 2 - r, -math.pi)]       # top left
+    for cu, cv, a0 in cs:
+        for i in range(n + 1):
+            a = a0 - i * (math.pi / 2) / n
+            out.append((cu + math.cos(a) * r, cv + math.sin(a) * r))
+    return out
+
+
+def loft(A, B):
+    """Skin between two closed rings of equal length, and cap both."""
+    m = Mesh()
+    k = len(A)
+    for i in range(k):
+        j = (i + 1) % k
+        m.quad(A[i], A[j], B[j], B[i])
+    for ring, flip in ((A, False), (B, True)):
+        c = tuple(sum(p[d] for p in ring) / k for d in range(3))
+        for i in range(k):
+            a, b = ring[i], ring[(i + 1) % k]
+            m.t.append((c, b, a) if flip else (c, a, b))
+    return m
+
+
+def frame(u, v, w, o=(0, 0, 0)):
+    """Map a 2-D outline into 3-D on the basis (u, v), offset along w."""
+    def f(pts, d=0.0):
+        return [(o[0] + u[0] * a + v[0] * b + w[0] * d,
+                 o[1] + u[1] * a + v[1] * b + w[1] * d,
+                 o[2] + u[2] * a + v[2] * b + w[2] * d) for a, b in pts]
+    return f
