@@ -12,7 +12,7 @@
 ================================================================== */
 .td{
   position:relative;
-  height:1040vh;                      /* the runway */
+  height:560vh;                       /* the runway */
   background:var(--bg);
 
   /* The stage inverts the page. The point of the wipe is that the
@@ -113,7 +113,7 @@ html[dir="rtl"] .td__d{ line-height:1.95; }
    beside. It goes to the bottom and the drawing is allowed to pass
    behind it, under a scrim deep enough that the words still win. */
 @media (max-width:860px){
-  .td{ height:860vh; }
+  .td{ height:480vh; }
   .td__w{ position:relative; }
   .td__w::before{
     content:''; position:absolute; inset:-34px -12vw -22vh;
@@ -135,8 +135,8 @@ html[dir="rtl"] .td__d{ line-height:1.95; }
 }
 
 /* With motion reduced the teardown stops being a teardown and
-   becomes what it describes: seven statements, in order, held
-   still, over one frame of the drawing. */
+   becomes what it describes: four statements, in order, held still,
+   over one frame of the drawing. */
 @media (prefers-reduced-motion:reduce){
   .td{ height:auto; background:var(--td-bg); }
   .td__cam{ position:static; height:auto; padding-block:var(--sec); }
