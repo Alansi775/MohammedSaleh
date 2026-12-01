@@ -38,7 +38,7 @@ const rand = (i, s = 1) => {
 /* ============================ THE WORLD =========================
    Stations along +X. Everything is built once, in world space.
 ================================================================= */
-const ST = { arm: 0, sig: 150, conv: 320, head: 560, air: 760 };
+const ST = { arm: 0, sig: 170, conv: 340, net: 520, head: 740, air: 940 };
 
 const NEAR = 24;      /* the near plane: closer than this, a point is behind us */
 const FOV  = 1250;
@@ -83,48 +83,237 @@ const plate = (cx, cy, cz, w_, d_, th, a = 0, w = 1) => {
    around one band of it and a lead leaving each. */
 function buildArm() {
   const g = [];
-  const SEC = 11, L = 120;
-  for (let i = 0; i < SEC; i++) {
-    const t = i / (SEC - 1);
-    const r = lerp(17, 11, t * t);           /* tapering to the wrist */
-    const x = ST.arm - 20 + t * L;
-    const p = [];
-    for (let j = 0; j <= 40; j++) {
-      const a = j / 40 * Math.PI * 2;
-      p.push([x, Math.sin(a) * r, Math.cos(a) * r * 1.18]);
+
+  /* The limb is a profile swept into ellipse sections: elbow, the
+     belly of the flexors, the narrowing at the wrist. A tube of
+     equal rings read as a pipe, which is why the first version of
+     this did not look like an arm. */
+  const PROF = [
+    [-64,  9.0,  8.0], [-61, 15.8, 14.0],   /* the cut, closed off */
+    [-56, 20.4, 18.0], [-44, 20.8, 18.2], [-32, 19.4, 17.0],
+    [-20, 17.4, 15.2], [ -8, 15.4, 13.4], [  4, 13.6, 11.8],
+    [ 16, 12.2, 10.5], [ 26, 11.4,  9.6], [ 34, 11.0,  9.2]
+  ];
+  const at = x => {                       /* the section at any x */
+    for (let i = 0; i < PROF.length - 1; i++) {
+      const [x0, y0, z0] = PROF[i], [x1, y1, z1] = PROF[i + 1];
+      if (x <= x1 || i === PROF.length - 2) {
+        const t = clamp((x - x0) / (x1 - x0));
+        return [lerp(y0, y1, t), lerp(z0, z1, t)];
+      }
     }
-    g.push({ p, a: 0, w: .42 });
-  }
-  /* the long lines that make it read as one limb, not eleven rings */
-  for (let j = 0; j < 10; j++) {
-    const a = j / 10 * Math.PI * 2, p = [];
-    for (let i = 0; i < SEC; i++) {
-      const t = i / (SEC - 1), r = lerp(17, 11, t * t);
-      p.push([ST.arm - 20 + t * L, Math.sin(a) * r, Math.cos(a) * r * 1.18]);
+  };
+  const sect = (x, w) => {
+    const [ry, rz] = at(x), p = [];
+    for (let j = 0; j <= 44; j++) {
+      const a = j / 44 * Math.PI * 2;
+      p.push([x, Math.sin(a) * ry, Math.cos(a) * rz]);
     }
-    g.push({ p, a: 0, w: .34 });
-  }
-  /* eight electrodes on one band, each with its lead */
-  const bx = ST.arm + 16;
-  for (let j = 0; j < 8; j++) {
-    const a = j / 8 * Math.PI * 2 - Math.PI / 2;
-    const r = 15.6, y = Math.sin(a) * r, z = Math.cos(a) * r * 1.18;
-    const pad = [];
-    for (let k = 0; k <= 18; k++) {
-      const t = k / 18 * Math.PI * 2;
-      pad.push([bx + Math.cos(t) * 3.6,
-                y * 1.04 + Math.sin(t) * 2.4 * Math.cos(a),
-                z * 1.04 - Math.sin(t) * 2.4 * Math.sin(a)]);
+    return { p, a: 0, w };
+  };
+  for (const [x] of PROF) g.push(sect(x, .34));
+  /* the long seams: without these it is a stack of hoops */
+  for (let j = 0; j < 12; j++) {
+    const a = j / 12 * Math.PI * 2, p = [];
+    for (let x = -61; x <= 34; x += 5) {
+      const [ry, rz] = at(x);
+      p.push([x, Math.sin(a) * ry, Math.cos(a) * rz]);
     }
-    g.push({ p: pad, a: 1, w: 1.25 });
-    g.push({ p: [[bx, y, z], [bx + 26 + j * 2.4, y * 1.5, z * 1.5],
-                 [bx + 54 + j * 3.2, y * 1.9 + 4, z * 1.9]], a: .55, w: .8 });
+    g.push({ p, a: 0, w: .3 });
   }
-  /* the band itself */
-  g.push({ p: Array.from({ length: 49 }, (_, j) => {
-    const a = j / 48 * Math.PI * 2;
-    return [bx, Math.sin(a) * 15.6, Math.cos(a) * 15.6 * 1.18];
-  }), a: .7, w: 1.1 });
+
+  /* ---- the hand. It is here for one reason: nobody reads a
+     tapered tube as a forearm, and everybody reads a hand. It is
+     drawn open, because the gesture the band is about to catch is
+     the moment it stops being open. */
+  /* ---- the hand.
+
+     Drawn as outlines in the plane of the palm, not as a set of
+     wireframe boxes. Boxes were tried twice and read as a stack of
+     crates both times: a hand is a silhouette, and the only thing
+     that makes one legible at this size is its edge. The shape is
+     flat because a flat open hand is what the band is about to
+     catch changing. */
+  const HX = 34;
+  const hand = [];
+
+  /* a rounded outline in palm coordinates: u along the arm, v
+     across it, mapped onto the plane whose normal is +y */
+  const shape = (pts, lift, a, w) => hand.push({
+    p: pts.map(([u, v]) => [HX + u, lift, v]), a, w
+  });
+  const rrect = (u0, u1, v0, v1, r, n = 7) => {
+    const out = [], C = [[u1 - r, v1 - r, 0], [u1 - r, v0 + r, -Math.PI / 2],
+                        [u0 + r, v0 + r, Math.PI], [u0 + r, v1 - r, Math.PI / 2]];
+    C.forEach(([cu, cv, a0], k) => {
+      const dir = k === 0 || k === 3 ? 1 : 1;
+      for (let i = 0; i <= n; i++) {
+        const a = a0 - i / n * Math.PI / 2 * dir;
+        out.push([cu + Math.cos(a) * r, cv + Math.sin(a) * r]);
+      }
+    });
+    out.push(out[0]);
+    return out;
+  };
+  /* a finger: a tapering outline with a round tip, splayed a
+     little away from the middle of the hand */
+  const digit = (u0, vc, len, w, splay) => {
+    const out = [], n = 9;
+    const at = t => [u0 + len * t, vc + splay * len * t];
+    const half = t => w / 2 * (1 - .18 * t);
+    for (const sgn of [1, -1]) {
+      const seq = sgn === 1 ? [0, .35, .72, .9] : [.9, .72, .35, 0];
+      for (const t of seq) { const [u, v] = at(t); out.push([u, v + sgn * half(t)]); }
+      if (sgn === 1) {                       /* the tip */
+        const [u, v] = at(1), h = half(1);
+        for (let i = 0; i <= n; i++) {
+          const a = Math.PI / 2 - i / n * Math.PI;
+          out.push([u + Math.cos(a) * h * 1.15, v + Math.sin(a) * h]);
+        }
+      }
+    }
+    out.push(out[0]);
+    return out;
+  };
+
+  const LIFT = -1;
+  shape(rrect(-8, 32, -17, 17, 7), LIFT, 0, .8);              /* palm */
+  const DIG = [[12.0, 30, 7.6, .07], [4.0, 34, 8.0, .015],
+               [-4.2, 32, 7.8, -.02], [-12.0, 25, 7.0, -.07]];
+  for (const [vc, len, w, sp] of DIG) shape(digit(29, vc, len, w, sp), LIFT, 0, .7);
+  shape(digit(2, 16, 30, 9.5, .62), LIFT, 0, .7);             /* thumb */
+  /* the knuckle line and the two creases: a palm without them is a
+     paddle */
+  shape([[28, -15], [31, 15]], LIFT, 0, .45);
+  shape([[8, -12], [22, 4], [27, 13]], LIFT, 0, .4);
+  shape([[6, -4], [20, -12], [28, -14]], LIFT, 0, .4);
+
+  /* the thickness: the same silhouette, offset, with the edge
+     between them closed at a few points */
+  const flat = hand.length;
+  for (let i = 0; i < flat; i++) {
+    const l = hand[i];
+    hand.push({ p: l.p.map(([x, y, z]) => [x, y - 6, z]), a: 0, w: l.w * .5 });
+    if (i < 6) for (const q of [0, Math.floor(l.p.length / 2)])
+      hand.push({ p: [l.p[q], [l.p[q][0], l.p[q][1] - 6, l.p[q][2]]], a: 0, w: .4 });
+  }
+
+  /* Two turns at the wrist, and both are load-bearing.
+
+     The roll puts the plane of the palm toward the camera: drawn
+     flat it is seen edge-on and the silhouette — the whole reason
+     for drawing it this way — collapses to a line. The yaw then
+     takes the fingers off the axis of the forearm, so they do not
+     point down the lens. */
+  const HR = -1.05, rc = Math.cos(HR), rs = Math.sin(HR);
+  const HS = .50,  hc = Math.cos(HS), hs = Math.sin(HS);
+  for (const l of hand) {
+    l.p = l.p.map(([x, y, z]) => {
+      const y1 = y * rc - z * rs, z1 = y * rs + z * rc;
+      return [HX + (x - HX) * hc + z1 * hs, y1, -(x - HX) * hs + z1 * hc];
+    });
+    g.push(l);
+  }
+
+  /* ---- the Myo band: eight rigid pods on a stretch link, not a
+     ring of dots. Each pod is a real box bent round the section,
+     so the gaps between them survive the perspective. */
+  const BX = -18, POD = 8;
+  const [BY, BZ] = at(BX);
+  for (let j = 0; j < POD; j++) {
+    const a = j / POD * Math.PI * 2 - Math.PI / 2;
+    const sy = Math.sin(a), cz = Math.cos(a);
+    const c  = [BX, sy * (BY + 2.4), cz * (BZ + 2.4)];
+    const d  = [0, sy, cz];                       /* out of the skin */
+    const t  = [0, cz, -sy];                      /* round the arm   */
+    const L = 11, Wd = (2 * Math.PI * ((BY + BZ) / 2)) / POD * .78, Th = 3.2;
+    const v = [];
+    for (const sd of [-1, 1]) for (const st of [-1, 1]) for (const sl of [-1, 1])
+      v.push([c[0] + sl * L / 2,
+              c[1] + sd * d[1] * Th / 2 + st * t[1] * Wd / 2,
+              c[2] + sd * d[2] * Th / 2 + st * t[2] * Wd / 2]);
+    /* v is indexed [depth][tangent][length] — the eight corners */
+    const E = [[0,1],[2,3],[4,5],[6,7], [0,2],[1,3],[4,6],[5,7], [0,4],[1,5],[2,6],[3,7]];
+    for (const [m, n] of E) g.push({ p: [v[m], v[n]], a: 1, w: 1.15 });
+    /* the sensor plate on the inside face of every pod */
+    g.push({ p: [v[0], v[1], v[3], v[2], v[0]].map(q =>
+      [q[0], q[1] - d[1] * .2, q[2] - d[2] * .2]), a: 1, w: .55 });
+
+    /* the stretch link: a short bridge between the facing edges of
+       this pod and the next, which is what gives the band its
+       segmented look instead of one continuous hoop */
+    const b  = (j + 1) / POD * Math.PI * 2 - Math.PI / 2;
+    const sb = Math.sin(b), cb = Math.cos(b);
+    const c2 = [BX, sb * (BY + 2.4), cb * (BZ + 2.4)];
+    const t2 = [0, cb, -sb];
+    for (const sl of [-.3, .3])
+      g.push({ p: [[c[0] + sl * L, c[1] - t[1] * Wd / 2, c[2] - t[2] * Wd / 2],
+                   [c2[0] + sl * L, c2[1] + t2[1] * Wd / 2, c2[2] + t2[2] * Wd / 2]],
+               a: .5, w: .55 });
+
+    /* the lead this channel sends on to the amplifier */
+    g.push({ p: [c, [BX + 22 + j * 1.8, c[1] * 1.35, c[2] * 1.35],
+                 [BX + 44 + j * 2.4, c[1] * 1.6 + 3, c[2] * 1.6]], a: .5, w: .65 });
+  }
+
+  /* The swing. Built along +X the limb points straight away from a
+     camera that has to stand back to see all of it, and the hand
+     foreshortens into a stack of boxes. Turning the whole station
+     brings the hand toward the lens, which is the only reason it
+     reads as a hand. */
+  const SW = .34, cs = Math.cos(SW), sn = Math.sin(SW);
+  for (const l of g) l.p = l.p.map(([x, y, z]) =>
+    [ST.arm + (x - ST.arm) * cs + z * sn, y, -(x - ST.arm) * sn + z * cs]);
+  return g;
+}
+
+/* ------------------------- the network -------------------------
+   Layers of units in a lattice, far enough apart that the camera
+   can fly between them. One chain is lit all the way through: it
+   is what the eye follows once it is inside and everything else
+   is rushing past.
+================================================================= */
+const NET = [{ n: 4, m: 4 }, { n: 5, m: 5 }, { n: 5, m: 5 }, { n: 4, m: 4 }, { n: 3, m: 2 }];
+const NET_GAP = 108, NET_SP = 14;
+const unit = (li, i, j) => {
+  const L = NET[li];
+  return [ST.net + li * NET_GAP,
+          (i - (L.n - 1) / 2) * NET_SP,
+          (j - (L.m - 1) / 2) * NET_SP];
+};
+
+function buildNet() {
+  const g = [];
+  /* the lit chain, chosen once and deterministically */
+  const lit = NET.map((L, li) => [Math.floor(rand(li, 2) * L.n), Math.floor(rand(li, 5) * L.m)]);
+  const isLit = (li, i, j) => lit[li][0] === i && lit[li][1] === j;
+
+  NET.forEach((L, li) => {
+    for (let i = 0; i < L.n; i++) for (let j = 0; j < L.m; j++) {
+      const u = unit(li, i, j), on = isLit(li, i, j);
+      g.push(ring(u[0], u[1], u[2], on ? 4.4 : 2.6, on ? 26 : 14, 'x', on ? 1 : .14, on ? 1.5 : .7));
+      if (on) g.push(ring(u[0], u[1], u[2], 7.6, 30, 'x', .55, .5));
+    }
+  });
+
+  /* Edges, sampled. Drawing all of them is not more honest — it is
+     a grey rectangle, and the layer structure disappears. */
+  for (let li = 0; li < NET.length - 1; li++) {
+    const A = NET[li], B = NET[li + 1];
+    for (let i = 0; i < A.n; i++) for (let j = 0; j < A.m; j++) {
+      const u = unit(li, i, j);
+      for (let k = 0; k < 3; k++) {
+        const bi = Math.floor(rand(i * 7 + j * 13 + k, li + 1) * B.n);
+        const bj = Math.floor(rand(i * 11 + j * 3 + k, li + 4) * B.m);
+        const v = unit(li + 1, bi, bj);
+        const hot = isLit(li, i, j) && isLit(li + 1, bi, bj);
+        g.push({ p: [u, v], a: hot ? 1 : .04, w: hot ? 1 : .28 });
+      }
+    }
+    /* the lit chain always has its own edge, sampled or not */
+    g.push({ p: [unit(li, lit[li][0], lit[li][1]),
+                 unit(li + 1, lit[li + 1][0], lit[li + 1][1])], a: 1, w: 1.2 });
+  }
   return g;
 }
 
@@ -286,18 +475,28 @@ const SCENES = [
            point the camera is aimed at
      roll: the tilt of the horizon, the only angle set by hand
      ox:   how far right of centre the subject is framed, so the
-           column of words on the left has room that is really empty */
-  { at: .055, eye: [ST.air - 46, 128, -196], look: [ST.air, 0, 0],      roll: 0,    zoom: 1,    ox: .16 },
-  { at: .170, eye: [ST.arm + 54,  44, -150], look: [ST.arm + 16, 0, 0], roll: .06,  zoom: 1,    ox: .17 },
-  { at: .310, eye: [ST.sig + 38,  16, -300], look: [ST.sig + 38, 0, 0], roll: .03,  zoom: 1,    ox: .19 },
-  { at: .450, eye: [ST.conv - 160, 140, 190], look: [ST.conv + 4, 10, -140], roll: -.05, zoom: .95, ox: .19,
+           column of words on the left has room that is really empty
+
+     The spacing of `at` is the pacing. The opening two are far
+     apart on purpose: the aircraft coming apart is the moment the
+     section is spent on, and it was over too quickly when every
+     scene got an equal share of the runway. */
+  { at: .090, eye: [ST.air - 46, 128, -196], look: [ST.air, 0, 0],  roll: 0,   zoom: 1,    ox: .16 },
+  { at: .225, eye: [ST.arm + 16,  40, -225], look: [ST.arm + 28, -4, -14], roll: .04, zoom: .94, ox: .17,
+    tip: [ST.arm - 12, 19, -8] },
+  { at: .350, eye: [ST.sig + 38,  16, -300], look: [ST.sig + 38, 0, 0], roll: .03, zoom: 1, ox: .19 },
+  { at: .465, eye: [ST.conv - 160, 140, 190], look: [ST.conv + 4, 10, -140], roll: -.05, zoom: .95, ox: .19,
     tip: [ST.conv - 30, 9, -8] },
-  /* inside the stack, on its axis: the slabs become a corridor that
-     narrows ahead of the camera, which is the shape of the claim */
-  { at: .590, eye: [ST.conv + 52, 40, -96], look: [ST.conv - 8, 12, -282], roll: .05, zoom: 1.05, ox: .17,
-    tip: [ST.conv, 20, -232] },
-  { at: .720, eye: [ST.head + 96, 22, -230], look: [ST.head + 52, 0, 0], roll: 0,   zoom: .95,  ox: .20 },
-  { at: .880, eye: [ST.air + 56, 108, -182], look: [ST.air, 2, 0],      roll: 0,    zoom: 1.05, ox: .15 }
+  /* the network, whole: far enough out that the layers read as
+     layers before the camera is allowed inside them */
+  { at: .590, eye: [ST.net - 170, 165, -400], look: [ST.net + 215, 2, 8], roll: -.05, zoom: 1.02, ox: .22,
+    tip: [ST.net + NET_GAP * 2, 10, 0] },
+  /* inside, on the lattice axis, between the second and third
+     layer — units pass the lens on both sides */
+  { at: .715, eye: [ST.net + NET_GAP * 1.35, 7, -9], look: [ST.net + NET_GAP * 4.6, 2, 2],
+    roll: .14, zoom: 1.15, ox: .15, tip: [ST.net + NET_GAP * 3, 6, 4] },
+  { at: .840, eye: [ST.head + 96, 22, -230], look: [ST.head + 52, 0, 0], roll: 0, zoom: .95, ox: .20 },
+  { at: .940, eye: [ST.air + 56, 108, -182], look: [ST.air, 2, 0],  roll: 0,   zoom: 1.05, ox: .15 }
 ];
 
 /* Between two scenes the camera does not take the short way. These
@@ -305,12 +504,13 @@ const SCENES = [
    the frame over on the way inside it. Each is zero at both ends,
    so every scene is still arrived at exactly as written. */
 const BEND = [
-  { roll: -.50, lift:  46, side:  70 },
-  { roll:  .28, lift: -30, side: -50 },
-  { roll: -.40, lift:  70, side:  60 },
-  { roll:  .80, lift: -22, side: -40 },
-  { roll: -.62, lift:  56, side:  80 },
-  { roll:  .40, lift:  86, side: -60 }
+  { roll: -.44, lift:  54, side:  80 },
+  { roll:  .26, lift: -34, side: -56 },
+  { roll: -.36, lift:  74, side:  64 },
+  { roll:  .30, lift:  60, side: -70 },
+  { roll:  .66, lift: -26, side:  34 },
+  { roll: -.52, lift:  64, side:  86 },
+  { roll:  .34, lift:  92, side: -64 }
 ];
 
 export function initTeardown(root) {
@@ -330,15 +530,15 @@ export function initTeardown(root) {
      flight is its own frame while the geometry stays one world. */
   const tag = (arr, st) => { for (const l of arr) l.st = st; return arr; };
   const WORLD = [...tag(buildArm(), 'arm'), ...tag(buildSignal(), 'sig'),
-                 ...tag(buildConv(), 'conv'), ...tag(buildHead(), 'head'),
-                 ...tag(buildDrone(), 'air')];
+                 ...tag(buildConv(), 'conv'), ...tag(buildNet(), 'net'),
+                 ...tag(buildHead(), 'head'), ...tag(buildDrone(), 'air')];
 
   /* which station each scene is standing in */
-  const AT_ST = ['air', 'arm', 'sig', 'conv', 'conv', 'head', 'air'];
+  const AT_ST = ['air', 'arm', 'sig', 'conv', 'net', 'net', 'head', 'air'];
 
   function stations(t) {
-    const v = { arm: 0, sig: 0, conv: 0, head: 0, air: 0 };
-    const HOLD = .028;
+    const v = { arm: 0, sig: 0, conv: 0, net: 0, head: 0, air: 0 };
+    const HOLD = .024;
     SCENES.forEach((s, i) => {
       const prev = i ? (SCENES[i-1].at + s.at) / 2 : -.2;
       const next = i < SCENES.length - 1 ? (s.at + SCENES[i+1].at) / 2 : 1.4;
@@ -435,14 +635,14 @@ export function initTeardown(root) {
     ctx.fillRect(0, 0, W, H);
 
     const S   = getComputedStyle(root);
-    const ACC = S.getPropertyValue('--td-accent').trim() || '#2bd9a4';
-    const DIM = S.getPropertyValue('--td-line').trim()   || 'rgb(235,240,245)';
+    const ACC = S.getPropertyValue('--td-accent').trim() || '#2997ff';
+    const DIM = S.getPropertyValue('--td-line').trim()   || 'rgb(220,231,244)';
 
     /* the aircraft comes apart on the way out of scene 0, and goes
        back together on the way into the last one */
-    const exp  = ease(clamp(seg(t, SCENES[0].at + .022, SCENES[1].at - .055)
-                          - seg(t, SCENES[5].at + .02, SCENES[6].at - .02)));
-    const spin = Math.pow(seg(t, SCENES[6].at - .05, 1), 2) * 30 + t * 1.4;
+    const exp  = ease(clamp(seg(t, SCENES[0].at + .018, SCENES[1].at - .030)
+                          - seg(t, SCENES[6].at + .01, SCENES[7].at - .02)));
+    const spin = Math.pow(seg(t, SCENES[7].at - .06, 1), 2) * 30 + t * 1.4;
 
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const vis = stations(t);
@@ -525,7 +725,7 @@ export function initTeardown(root) {
   function words(t) {
     let active = 0;
     SCENES.forEach((s, i) => {
-      const span = .052;
+      const span = .046;
       const inn = seg(t, s.at - span, s.at - span * .25);
       const out = i === SCENES.length - 1 ? 0 : seg(t, s.at + span * .6, s.at + span * 1.3);
       const v = inn * (1 - out);
@@ -574,8 +774,8 @@ export function initTeardown(root) {
     const r = root.getBoundingClientRect();
     const run = r.height - innerHeight;
     const p = clamp(-r.top / (run || 1));
-    const flip = easeO(seg(p, 0, .05));
-    const present = clamp(seg(p, .012, .058) * 1.2);
+    const flip = easeO(seg(p, 0, .085));
+    const present = clamp(seg(p, .02, .095) * 1.2);
     draw(p, present, flip);
     leader(p, words(p));
     if (bar) bar.style.width = (p * 100).toFixed(2) + '%';

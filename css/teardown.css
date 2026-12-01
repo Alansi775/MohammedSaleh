@@ -12,11 +12,15 @@
 ================================================================== */
 .td{
   position:relative;
-  height:760vh;                       /* the runway */
+  height:1040vh;                      /* the runway */
   background:var(--bg);
 
-  --td-accent:#2bd9a4;                /* read by the canvas, not by CSS */
-  --td-line:rgb(226,233,241);
+  /* The section's accent is the site's own, not a borrowed one:
+     the blue this portfolio uses everywhere else, held at its dark
+     value because this stage is always dark. Read by the canvas
+     through getComputedStyle, not by CSS. */
+  --td-accent:#2997ff;
+  --td-line:rgb(220,231,244);
   --td-fg:#f2f5f8;
   --td-mut:rgba(226,233,241,.60);
 }
@@ -95,7 +99,7 @@ html[dir="rtl"] .td__d{ line-height:1.95; }
    beside. It goes to the bottom and the drawing is allowed to pass
    behind it, under a scrim deep enough that the words still win. */
 @media (max-width:860px){
-  .td{ height:620vh; }
+  .td{ height:860vh; }
   .td__w{ position:relative; }
   .td__w::before{
     content:''; position:absolute; inset:-34px -12vw -22vh;
