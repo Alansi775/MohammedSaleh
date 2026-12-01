@@ -20,6 +20,10 @@ export async function loadMesh(url) {
   const r = await fetch(url, { cache: 'force-cache' });
   if (!r.ok) throw new Error(`mesh ${url}: ${r.status}`);
   const j = await r.json();
+  /* Units are centres and radii, not meshes: a sphere's outline is
+     a circle from every angle, so there is nothing a mesh of one
+     would tell the renderer that it does not already know. */
+  if (j.balls) return { balls: Float32Array.from(j.balls), count: j.balls.length / 4 };
   return {
     src: j.src,
     v: Float32Array.from(j.v),

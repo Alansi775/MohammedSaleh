@@ -380,3 +380,23 @@ def strip(A, B):
         j = (i + 1) % k
         m.quad(A[i], A[j], B[j], B[i])
     return m
+
+
+def write_balls(path, items, scale=1.0, zup=False):
+    """Units, as centres and radii rather than as meshes.
+
+    A sphere's outline is a circle from every angle, so meshing one
+    to recover that circle is three hundred edges spent on something
+    the renderer can draw exactly in one call. The mesh is still
+    wanted for the depth buffer — that is what the hull is for.
+    """
+    import json
+    out = []
+    for (x, y, z), r in items:
+        x, y, z = x * scale, y * scale, z * scale
+        if zup:
+            x, y, z = x, z, -y
+        out.extend((round(x, 2), round(y, 2), round(z, 2), round(r * scale, 2)))
+    with open(path, 'w') as f:
+        json.dump({'balls': out}, f)
+    return len(out) // 4

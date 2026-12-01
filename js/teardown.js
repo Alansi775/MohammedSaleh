@@ -40,7 +40,7 @@ const rand = (i, s = 1) => {
 /* ============================ THE WORLD =========================
    Stations along +X. Everything is built once, in world space.
 ================================================================= */
-const ST = { arm: 0, sig: 210, net: 430, air: 1120 };
+const ST = { arm: 0, sig: 210, net: 430, air: 1560 };
 
 /* ========================== THE FORGED PARTS ====================
    Everything in this list is a solid model, built in .source/forge
@@ -54,27 +54,32 @@ const ST = { arm: 0, sig: 210, net: 430, air: 1120 };
    thin to hide something.
 ================================================================= */
 /* The band is modelled with the arm along its own +z. place()'s
-   ry turns local +z to (sin, 0, cos), and the limb has been swung
-   by .34 about the same axis, so the angle that lines them up is
-   a quarter turn less that swing — not more. Getting the sign
-   wrong puts the band across the arm instead of around it. */
+   ry turns local +z into (sin, 0, cos). The limb was swung by .34
+   about the same axis, so its own axis now points at (cos, 0, -sin)
+   — and the angle whose sine is cos(.34) and whose cosine is
+   -sin(.34) is a quarter turn PLUS the swing. It also has to sit
+   where the band sits on the swung limb, which is not on the x
+   axis any more. Both were wrong, and either one alone puts the
+   band across the arm instead of around it. */
 const SWING = .34;
-const BAND = { at: [ST.arm - 20, 0, 7], scale: .56, ry: Math.PI / 2 - SWING };
-const NETP = { at: [ST.net, 0, 0],     scale: .46 };
+const BAND = { at: [ST.arm - 17, 0, 6], scale: .56, ry: Math.PI / 2 + SWING };
+const NETP = { at: [ST.net, 0, 0],     scale: .50 };
 
 const FORGED = [
   { f: 'myo-pods',     hull: 'myo-pods', st: 'arm', a: 0, w: .9,  at: BAND },
   { f: 'myo-sensors',  hull: null,       st: 'arm', a: 1, w: .85, at: BAND },
   { f: 'myo-links',    hull: null,       st: 'arm', a: 0, w: .7,  at: BAND },
 
-  { f: 'net-maps',     hull: 'net-maps',  st: 'net', a: 0, w: .7,  at: NETP },
-  { f: 'net-kernels',  hull: null,        st: 'net', a: 1, w: 1.1, at: NETP },
-  { f: 'net-sight',    hull: null,        st: 'net', a: 1, w: .6,  at: NETP },
-  { f: 'net-feed',     hull: null,        st: 'net', a: 0, w: .5,  at: NETP },
-  { f: 'net-cells',    hull: 'net-cells', st: 'net', a: 0, w: .9,  at: NETP },
-  { f: 'net-recur',    hull: null,        st: 'net', a: 1, w: .9,  at: NETP },
-  { f: 'net-head',     hull: 'net-head',  st: 'net', a: 0, w: .9,  at: NETP },
-  { f: 'net-headwires',hull: null,        st: 'net', a: 0, w: .45, at: NETP }
+  /* The network, and nothing else. It was a stack of feature maps
+     and a recurrent row and a head, and all three together were a
+     drawing nobody could read. Four layers of units, joined the way
+     everyone already draws a network, is understood in a second —
+     and then there is somewhere to take the camera. */
+  { f: 'nn-rails',    hull: null,       st: 'net', a: 0, w: .4, o: .5, at: NETP },
+  { f: 'nn-links',    hull: null,       st: 'net', a: 0, w: .4, o: .28, at: NETP },
+  { f: 'nn-litlinks', hull: null,       st: 'net', a: 1, w: .8,  at: NETP },
+  { f: 'nn-units',    hull: 'nn-units', st: 'net', a: 0, w: 1,   at: NETP },
+  { f: 'nn-lit',      hull: null,       st: 'net', a: 1, w: 1.5, at: NETP }
 ];
 
 /* The near plane. It used to sit at 24, which was fine while
@@ -137,6 +142,11 @@ function buildArm() {
     [-20, 17.4, 15.2], [ -8, 15.4, 13.4], [  4, 13.6, 11.8],
     [ 16, 12.2, 10.5], [ 26, 11.4,  9.6], [ 34, 11.0,  9.2]
   ];
+  /* Only some of the profile is drawn as a hoop. A section every
+     twelve millimetres reads as a limb; a section every six reads
+     as hatching, and hatching is what made these drawings tiring
+     to look at. */
+  const RINGS = [-61, -44, -20, 4, 26];
   const at = x => {                       /* the section at any x */
     for (let i = 0; i < PROF.length - 1; i++) {
       const [x0, y0, z0] = PROF[i], [x1, y1, z1] = PROF[i + 1];
@@ -154,10 +164,10 @@ function buildArm() {
     }
     return { p, a: 0, w };
   };
-  for (const [x] of PROF) g.push(sect(x, .34));
+  for (const x of RINGS) g.push(sect(x, .34));
   /* the long seams: without these it is a stack of hoops */
-  for (let j = 0; j < 12; j++) {
-    const a = j / 12 * Math.PI * 2, p = [];
+  for (let j = 0; j < 6; j++) {
+    const a = j / 6 * Math.PI * 2, p = [];
     for (let x = -61; x <= 34; x += 5) {
       const [ry, rz] = at(x);
       p.push([x, Math.sin(a) * ry, Math.cos(a) * rz]);
@@ -293,7 +303,7 @@ function buildArm() {
    drawn as the grid of cells the convolution actually sees. */
 function buildSignal() {
   const g = [];
-  const x0 = ST.sig - 46, x1 = ST.sig + 74, N = 150;
+  const x0 = ST.sig - 46, x1 = ST.sig + 74, N = 86;
   const W0 = ST.sig + 14, W1 = ST.sig + 62;
   for (let ch = 0; ch < 8; ch++) {
     const y = (3.5 - ch) * 9;
@@ -312,19 +322,19 @@ function buildSignal() {
   /* the window */
   const Y = 38;
   g.push({ p: [[W0,-Y,-6],[W1,-Y,-6],[W1,Y,-6],[W0,Y,-6],[W0,-Y,-6]], a: 1, w: 1.15 });
-  g.push({ p: [[W0,-Y, 6],[W1,-Y, 6],[W1,Y, 6],[W0,Y, 6],[W0,-Y, 6]], a: .5, w: .7 });
-  for (const yy of [-Y, Y]) {
-    g.push({ p: [[W0, yy, -6], [W0, yy, 6]], a: .5, w: .7 });
-    g.push({ p: [[W1, yy, -6], [W1, yy, 6]], a: .5, w: .7 });
-  }
-  /* the window, read out as cells */
+  /* one frame, not two. The second was the back of a box nobody
+     was looking into. */
+  /* The window read out as cells. Only the cells that carry
+     something are drawn: a hundred and twelve little rectangles,
+     most of them empty, is a grid of noise — and the claim being
+     made is about the few that are not empty. */
   for (let ch = 0; ch < 8; ch++) {
     const y = (3.5 - ch) * 9;
-    for (let i = 0; i < 14; i++) {
-      const x = lerp(W0 + 1.6, W1 - 4.2, i / 13);
-      g.push({ p: [[x, y-3.2, 0],[x+2.6, y-3.2, 0],[x+2.6, y+3.2, 0],
-                   [x, y+3.2, 0],[x, y-3.2, 0]],
-               a: rand(i, ch) > .62 ? 1 : .22, w: .6 });
+    for (let i = 0; i < 8; i++) {
+      if (rand(i, ch) < .55) continue;
+      const x = lerp(W0 + 2, W1 - 7, i / 7);
+      g.push({ p: [[x, y-3.2, 0],[x+5, y-3.2, 0],[x+5, y+3.2, 0],
+                   [x, y+3.2, 0],[x, y-3.2, 0]], a: 1, w: .7 });
     }
   }
   return g;
@@ -353,9 +363,9 @@ function buildDrone() {
 
     const mx = X + dx * ARM, mz = dz * ARM;
     const m = [];
-    for (const yy of [0, 2.6, 5.2]) m.push(ring(mx, yy, mz, 6, 30, 'y', .2, yy === 5.2 ? 1 : .6));
-    for (let s = 0; s < 12; s++) {
-      const t = s / 12 * Math.PI * 2;
+    for (const yy of [0, 5.2]) m.push(ring(mx, yy, mz, 6, 30, 'y', .2, yy === 5.2 ? 1 : .6));
+    for (let s = 0; s < 6; s++) {
+      const t = s / 6 * Math.PI * 2;
       m.push({ p: [[mx + Math.cos(t)*6, 0, mz + Math.sin(t)*6],
                    [mx + Math.cos(t)*6, 5.2, mz + Math.sin(t)*6]], a: .2, w: .4 });
     }
@@ -394,29 +404,20 @@ const SCENES = [
     tip: [ST.arm + 6, 18, -6] },
   { at: .330, eye: [ST.sig + 38,  16, -300], look: [ST.sig + 38, 0, 0], roll: .03, zoom: 1, ox: .19 },
 
-  /* the kernel, between the first two blocks: the scene is about
-     one question being asked, so it is framed on the thing asking */
-  { at: .455, eye: [ST.net + 4, 70, -150], look: [ST.net + 54, 4, 0], roll: .10, zoom: 1.2, ox: .17,
-    tip: [ST.net + 40, 7, 0] },
-  /* and then the whole run of it, where the trade the architecture
-     makes — fewer samples, more of them — is the shape of the thing */
-  { at: .575, eye: [ST.net - 30, 240, -620], look: [ST.net + 215, 0, 0], roll: -.05, zoom: 1.05, ox: .20,
-    tip: [ST.net + 300, 16, 0] },
-  /* inside: on the axis of the stack, between the frames, with the
-     cells of every map passing the lens on both sides */
-  /* Down the axis, and standing in the gap between two blocks.
-
-     Two things had to be true for this to read as being inside
-     something. Aimed off the line of the stack the frames leave the
-     picture immediately and it looks like a tube seen from outside.
-     And standing among the frames rather than between the blocks,
-     the nearest one is a unit away, larger than the screen, and all
-     you see is a corner of it. From the gap they nest. */
-  { at: .690, eye: [ST.net + 58, 1, -2], look: [ST.net + 560, 1, -2], roll: .05, zoom: .95, ox: .16,
-    tip: [ST.net + 300, 9, 0] },
-  /* the head commits */
-  { at: .810, eye: [ST.net + 520, 72, -250], look: [ST.net + 420, 0, 0], roll: 0, zoom: 1, ox: .19,
-    tip: [ST.net + 455, 0, 0] },
+  /* the network, whole and from outside: four layers, read in a
+     second, before the camera is allowed anywhere near it */
+  { at: .450, eye: [ST.net - 180, 230, -1080], look: [ST.net + 390, 0, 0], roll: -.04, zoom: 1, ox: .19,
+    tip: [ST.net, 120, 0] },
+  /* in at the input. From here the camera is the signal: what it
+     goes through, the measurement goes through */
+  { at: .570, eye: [ST.net - 230, 12, -34], look: [ST.net + 700, 4, 0], roll: .05, zoom: 1, ox: .13,
+    tip: [ST.net, 110, 0] },
+  /* through the hidden layer, between the second and the third */
+  { at: .690, eye: [ST.net + 330, 14, -26], look: [ST.net + 980, 2, 8], roll: -.04, zoom: 1, ox: .13,
+    tip: [ST.net + 520, 100, 0] },
+  /* and out at the far end, looking back at what was decided */
+  { at: .810, eye: [ST.net + 1230, 150, -620], look: [ST.net + 760, 0, 0], roll: 0, zoom: 1, ox: .22,
+    tip: [ST.net + 780, 0, 0] },
 
   { at: .935, eye: [ST.air + 56, 108, -182], look: [ST.air, 2, 0],  roll: 0,   zoom: 1.05, ox: .15 }
 ];
@@ -601,13 +602,15 @@ export function initTeardown(root) {
       const sv = vis[d.st];
       if (sv < .02) continue;
       ctx.strokeStyle = d.a > .5 ? ACC : DIM;
+
+      if (d.mesh.balls) { drawBalls(d, c, pj, present * sv); continue; }
       edges(d.mesh, d.pl, eye, (A, B, hard) => {
         const a = pj(A), b = pj(B);
         const s = clipped(a, b);
         if (!s) return;
         const kk = Math.min(Math.max(s[0].k, .04), 3.2);
         const fade  = clamp(kk / .5) * clamp(2.6 - kk * .40, .45, 1);
-        const alpha = (d.a > .5 ? 1 : .78) * fade * present * sv * (hard ? 1 : .8);
+        const alpha = (d.a > .5 ? 1 : .78) * (d.o || 1) * fade * present * sv * (hard ? 1 : .8);
         if (alpha < .012) return;
         ctx.globalAlpha = alpha;
         ctx.lineWidth = Math.max(.4, d.w * clamp(kk * 1.2, .45, 2.2));
@@ -638,6 +641,35 @@ export function initTeardown(root) {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+  }
+
+  /* A unit is a circle at the projection of its centre, with the
+     radius the perspective gives it. Drawing the sphere it stands
+     for would cost three hundred edges to arrive at the same
+     circle; the hull still goes into the depth buffer, so what is
+     behind a unit is still hidden by it. */
+  function drawBalls(d, c, pj, present) {
+    const b = d.mesh.balls;
+    for (let i = 0; i < b.length; i += 4) {
+      const q = pj(d.pl.m(b[i], b[i + 1], b[i + 2]));
+      if (q.z < NEAR) continue;
+      const rw = b[i + 3] * d.pl.scale;
+      const r = rw * q.k;
+      if (r < .4) continue;
+      /* Test the front of the unit, not its centre. The centre is
+         inside the sphere its own hull put into the depth buffer,
+         so a unit tested there always loses to itself and no unit
+         is ever drawn. */
+      if (!depth.front(q.x, q.y, q.z - rw)) continue;
+      const kk = Math.min(Math.max(q.k, .04), 3.2);
+      const alpha = (d.a > .5 ? 1 : .8) * clamp(kk / .5) * clamp(2.6 - kk * .40, .45, 1) * present;
+      if (alpha < .012) continue;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = Math.max(.5, d.w * clamp(kk * 1.2, .5, 2.4));
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, Math.min(r, Math.max(W, H) * 3), 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   /* The rotor, written rather than drawn. Each glyph is a point in
