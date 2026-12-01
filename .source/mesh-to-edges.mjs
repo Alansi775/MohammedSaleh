@@ -32,6 +32,11 @@ const flag = (name, d) => {
   return i < 0 ? d : (rest[i + 1] !== undefined && !rest[i + 1].startsWith('--') ? +rest[i + 1] : true);
 };
 const SIZE  = +flag('size', 100);
+/* `--raw k` keeps the part in its own coordinates, scaled by k and
+   not re-centred. Parts of one assembly must share a frame: fitting
+   each to a box of its own would put the magnets and the bell at the
+   same size and destroy the fit between them. */
+const RAW   = flag('raw', false);
 const ANGLE = +flag('angle', 24);
 const ZUP   = !!flag('zup', false);
 const MAXE  = +flag('max-edges', 24000);
@@ -85,8 +90,8 @@ for (const t of tris) for (const p of t) for (let k = 0; k < 3; k++) {
   if (p[k] > hi[k]) hi[k] = p[k];
 }
 const span = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
-const mid = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2);
-const S = SIZE / span;
+const mid = RAW ? [0, 0, 0] : [0, 1, 2].map(k => (lo[k] + hi[k]) / 2);
+const S = RAW ? +RAW : SIZE / span;
 const place = p => {
   /* print files are almost always Z-up; the world here is Y-up */
   const q = [(p[0] - mid[0]) * S, (p[1] - mid[1]) * S, (p[2] - mid[2]) * S];
@@ -95,7 +100,7 @@ const place = p => {
 tris = tris.map(t => t.map(place));
 
 /* ------------------------------------------------------------ weld */
-const QUANT = 1e4 / SIZE;          /* ~0.1 % of the part, in its own units */
+const QUANT = 1e4 / (RAW ? span * S : SIZE);          /* ~0.1 % of the part, in its own units */
 const key = p => p.map(v => Math.round(v * QUANT)).join(',');
 const index = new Map(), V = [];
 const vid = p => {
@@ -166,7 +171,7 @@ for (const e of kept) {
 
 fs.mkdirSync(OUT.replace(/\/[^/]+$/, ''), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify({
-  src: IN.replace(/^.*\//, ''), size: SIZE, angle: ANGLE,
+  src: IN.replace(/^.*\//, ''), size: RAW ? span * S : SIZE, angle: ANGLE,
   v: v.map(r3), e: E, n: N, h: H
 }));
 
