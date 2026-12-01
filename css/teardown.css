@@ -15,14 +15,28 @@
   height:1040vh;                      /* the runway */
   background:var(--bg);
 
-  /* The section's accent is the site's own, not a borrowed one:
-     the blue this portfolio uses everywhere else, held at its dark
-     value because this stage is always dark. Read by the canvas
-     through getComputedStyle, not by CSS. */
+  /* The stage inverts the page. The point of the wipe is that the
+     colour changes under you, and a dark stage arriving over an
+     already dark page is no arrival at all — so in dark mode the
+     teardown is drawn on paper, and in light mode on ink.
+
+     The accent is the site's own blue, at the value that belongs
+     to whichever of the two the stage turns out to be. These are
+     read by the canvas through getComputedStyle, not by CSS. */
+  --td-bg:#07090c;
   --td-accent:#2997ff;
   --td-line:rgb(220,231,244);
   --td-fg:#f2f5f8;
   --td-mut:rgba(226,233,241,.60);
+  --td-rule:rgba(255,255,255,.09);
+}
+html[data-theme="dark"] .td{
+  --td-bg:#f1f3f6;
+  --td-accent:#0071e3;
+  --td-line:rgb(26,31,38);
+  --td-fg:#0a0d12;
+  --td-mut:rgba(10,13,18,.62);
+  --td-rule:rgba(0,0,0,.10);
 }
 .td__cam{
   position:sticky; top:0;
@@ -91,7 +105,7 @@ html[dir="rtl"] .td__d{ line-height:1.95; }
 
 .td__bar{
   position:absolute; left:0; right:0; bottom:0; height:2px;
-  z-index:4; background:rgba(255,255,255,.08);
+  z-index:4; background:var(--td-rule);
 }
 .td__bar i{ display:block; height:100%; width:0; background:var(--td-accent); }
 
@@ -105,7 +119,9 @@ html[dir="rtl"] .td__d{ line-height:1.95; }
     content:''; position:absolute; inset:-34px -12vw -22vh;
     z-index:-1; pointer-events:none;
     background:linear-gradient(to top,
-      #07090c 26%, rgba(7,9,12,.88) 58%, rgba(7,9,12,0) 100%);
+      var(--td-bg) 26%,
+      color-mix(in srgb, var(--td-bg) 88%, transparent) 58%,
+      color-mix(in srgb, var(--td-bg) 0%, transparent) 100%);
   }
   .td__lead{ display:none; }
   .td__w{
@@ -122,7 +138,7 @@ html[dir="rtl"] .td__d{ line-height:1.95; }
    becomes what it describes: seven statements, in order, held
    still, over one frame of the drawing. */
 @media (prefers-reduced-motion:reduce){
-  .td{ height:auto; background:#07090c; }
+  .td{ height:auto; background:var(--td-bg); }
   .td__cam{ position:static; height:auto; padding-block:var(--sec); }
   .td__c{ height:60vh; }
   .td__lead{ display:none; }

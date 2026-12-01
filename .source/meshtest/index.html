@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>mesh check</title>
+<style>html,body{margin:0;background:#07090c}canvas{display:block}</style>
+<canvas id="c" width="1200" height="520"></canvas>
+<script type="module">
+import { loadMesh, place, edges } from '../../js/mesh.js';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const FOV = 1250, NEAR = 24;
+const mesh = await loadMesh('./part.json');
+const project = (p, c) => {
+  const x = p[0]-c.x, y = p[1]-c.y, z = p[2]-c.z;
+  const cy = Math.cos(-c.yaw), sy = Math.sin(-c.yaw);
+  const x1 = x*cy - z*sy; let z1 = x*sy + z*cy;
+  const cp = Math.cos(-c.pitch), sp = Math.sin(-c.pitch);
+  const y1 = y*cp - z1*sp; z1 = y*sp + z1*cp;
+  const k = FOV/z1;
+  return { x: c.W/2 + x1*k, y: c.H/2 - y1*k, k, z: z1 };
+};
+let i = 0;
+for (const [yaw, pitch] of [[0,-.1],[.9,-.35],[1.9,-.7]]) {
+  const W = 400, H = 520, ox = i*W; i++;
+  const cam = { x:0, y:0, z:-430, yaw, pitch, W:W, H:H };
+  const eye = [cam.x, cam.y, cam.z];
+  ctx.save(); ctx.translate(ox,0);
+  ctx.lineCap='round';
+  edges(mesh, place({ at:[0,0,0], scale:1.05, ry:0 }), eye, (A,B,hard)=>{
+    const a = project(A,cam), b = project(B,cam);
+    if (a.z < NEAR || b.z < NEAR) return;
+    ctx.strokeStyle = hard ? 'rgba(220,231,244,.95)' : '#2997ff';
+    ctx.lineWidth = hard ? 1.1 : .9;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  });
+  ctx.restore();
+}
+document.title = 'done ' + mesh.count;
+</script>

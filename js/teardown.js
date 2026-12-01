@@ -631,7 +631,7 @@ export function initTeardown(root) {
       ctx.moveTo(0, 0); ctx.lineTo(cut, 0); ctx.lineTo(cut - H, H); ctx.lineTo(0, H);
       ctx.closePath(); ctx.clip();
     }
-    ctx.fillStyle = '#07090c';
+    ctx.fillStyle = getComputedStyle(root).getPropertyValue('--td-bg').trim() || '#07090c';
     ctx.fillRect(0, 0, W, H);
 
     const S   = getComputedStyle(root);
@@ -650,7 +650,7 @@ export function initTeardown(root) {
     for (const l of WORLD) {
       const sv = vis[l.st];
       if (sv < .02) continue;
-      if (l.prop) { drawProp(l, c, exp, spin, ACC, sv); continue; }
+      if (l.prop) { drawProp(l, c, exp, spin, ACC, DIM, sv); continue; }
       const o = l.ex ? [l.ex[0] * exp, l.ex[1] * exp, l.ex[2] * exp] : null;
       const pts = l.p.map(q => project(o ? [q[0]+o[0], q[1]+o[1], q[2]+o[2]] : q, c));
 
@@ -677,7 +677,7 @@ export function initTeardown(root) {
      foreshortens into an ellipse when the camera is low, and the
      letters scatter and fly off with the motor when the aircraft
      comes apart. */
-  function drawProp(l, c, exp, spin, ACC, sv) {
+  function drawProp(l, c, exp, spin, ACC, DIM, sv) {
     const base = spin * (l.i % 2 ? -1 : 1) + l.i * 1.1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let blade = 0; blade < BLADES.length; blade++) {
@@ -712,7 +712,7 @@ export function initTeardown(root) {
         ctx.translate(q.x, q.y);
         ctx.rotate(Math.atan2(q2.y - q.y, q2.x - q.x) + (back ? Math.PI : 0));
         ctx.globalAlpha = clamp(q.k / .45) * (1 - exp * .45) * lerp(.4, 1, u) * sv;
-        ctx.fillStyle = u > .72 ? ACC : 'rgb(214,224,234)';
+        ctx.fillStyle = u > .72 ? ACC : DIM;
         ctx.font = '600 ' + size.toFixed(1) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.fillText(ch, 0, 0);
         ctx.restore();
