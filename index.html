@@ -184,14 +184,26 @@
 </section>
 
 <!-- ======================= TEARDOWN =====================
-     The optical mark reader, taken apart on one scroll axis. The
-     method section below is the short read; this is the long one,
-     and the only place on the page where the work is shown rather
-     than described.
+     The gesture pipeline, taken apart on one scroll axis: a
+     forearm, eight electrodes, the window, the convolution stack,
+     the classifier, and the aircraft it flies. The method section
+     below is the short read; this is the long one, and the only
+     place on the page where the work is shown rather than
+     described.
+
+     The markup is deliberately thin. There is one canvas, one
+     leader line, and seven blocks of words; everything else —
+     camera, geometry, depth — lives in js/teardown.js, because it
+     is all a function of the scroll position and none of it is
+     content.
 ================================================================= -->
 <section class="td" id="teardown" aria-labelledby="tdKick">
   <div class="td__cam">
     <canvas class="td__c" aria-hidden="true"></canvas>
+
+    <svg class="td__lead" aria-hidden="true" preserveAspectRatio="none" style="opacity:0">
+      <path d="" /><circle cx="0" cy="0" r="4.5" />
+    </svg>
 
     <p class="td__k mono" id="tdKick" data-i18n="td.kick"></p>
 
@@ -225,6 +237,11 @@
         <span class="td__n">06</span>
         <h3 class="td__t" data-i18n="td.t5"></h3>
         <p class="td__d" data-i18n="td.d5"></p>
+      </article>
+      <article class="td__s" hidden>
+        <span class="td__n">07</span>
+        <h3 class="td__t" data-i18n="td.t6"></h3>
+        <p class="td__d" data-i18n="td.d6"></p>
       </article>
     </div>
 

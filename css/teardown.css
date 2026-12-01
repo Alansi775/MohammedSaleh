@@ -5,90 +5,128 @@
    happen. The runway is height; the frame is the sticky box inside
    it. Nothing here animates on its own: every value comes from
    teardown.js, which reads the scroll position.
+
+   The section runs dark in both themes. That is deliberate — the
+   canvas wipes its own night in over the page as you enter, and the
+   change of colour under you is half of why the section lands.
 ================================================================== */
 .td{
   position:relative;
-  height:620vh;                /* the runway */
+  height:760vh;                       /* the runway */
   background:var(--bg);
+
+  --td-accent:#2bd9a4;                /* read by the canvas, not by CSS */
+  --td-line:rgb(226,233,241);
+  --td-fg:#f2f5f8;
+  --td-mut:rgba(226,233,241,.60);
 }
 .td__cam{
   position:sticky; top:0;
   height:100svh;
-  display:grid; place-items:center;
+  display:grid;
   overflow:hidden;
 }
-.td__c{
+.td__c,
+.td__lead{
   grid-area:1 / 1;
   justify-self:stretch; align-self:stretch;
   width:100%; height:100%;
   pointer-events:none;
 }
+.td__lead{ z-index:1; overflow:visible; }
+.td__lead path{
+  fill:none; stroke:var(--td-accent); stroke-width:1.1;
+}
+.td__lead circle{ fill:none; stroke:var(--td-accent); stroke-width:1.4; }
 
 .td__k{
-  position:absolute; top:clamp(84px,12vh,124px); left:0; right:0;
-  text-align:center; z-index:2;
+  grid-area:1 / 1;
+  justify-self:center; align-self:start;
+  margin-top:clamp(80px,11vh,120px);
+  z-index:3; color:var(--td-accent);
+  opacity:calc(var(--td-in, 1));
 }
 
-/* The words sit in one cell, stacked, so each arrives in the same
-   place and the eye never hunts for the next line. They are pinned
-   low — the object owns the middle of the frame. */
-.td__w::before{
-  content:''; position:absolute; inset:-40px -20vw -20vh;
-  z-index:-1; pointer-events:none;
-  background:linear-gradient(to top,
-    var(--bg) 24%,
-    color-mix(in srgb, var(--bg) 82%, transparent) 54%,
-    transparent 100%);
-}
+/* The words sit against one edge, the way a caption sits beside the
+   thing it names — never over it. The leader line does the pointing,
+   so the column can stay still while the camera moves. */
 .td__w{
-  position:relative;
   grid-area:1 / 1;
-  justify-self:center; align-self:end;
+  justify-self:left; align-self:center;
   display:grid;
-  width:min(640px, calc(100vw - 2 * var(--gut, 24px)));
-  padding-bottom:clamp(74px,12vh,132px);
-  z-index:1; text-align:center;
+  width:min(390px, calc(100vw - 2 * var(--gut, 24px)));
+  margin-inline-start:clamp(24px, 6vw, 92px);
+  z-index:2;
 }
+html[dir="rtl"] .td__w{ justify-self:right; }
+
 .td__s{
   grid-area:1 / 1;
   opacity:var(--in,0);
-  transform:translateY(calc((1 - var(--in,0)) * 18px));
+  transform:translateY(calc((1 - var(--in,0)) * 20px));
   will-change:opacity, transform;
 }
 .td__n{
   display:block; margin-bottom:12px;
   font-family:var(--ff-mono); font-size:10.5px; font-weight:600;
-  letter-spacing:.2em; color:var(--accent);
+  letter-spacing:.2em; color:var(--td-accent);
 }
+html[dir="rtl"] .td__n{ font-family:var(--ff-mono); }
 .td__t{
-  font-size:clamp(26px,3.6vw,46px);
-  font-weight:600; letter-spacing:-.032em; line-height:1.1;
-  text-wrap:balance;
+  font-size:clamp(25px,2.9vw,38px);
+  font-weight:600; letter-spacing:-.03em; line-height:1.12;
+  color:var(--td-fg); text-wrap:balance;
 }
+html[dir="rtl"] .td__t{ letter-spacing:normal; line-height:1.3; }
 .td__d{
-  margin:14px auto 0; max-width:48ch;
-  font-size:clamp(14px,1.25vw,16.5px); line-height:1.6;
-  color:var(--muted); text-wrap:pretty;
+  margin-top:13px; max-width:40ch;
+  font-size:clamp(13.5px,1.1vw,15.5px); line-height:1.65;
+  color:var(--td-mut); text-wrap:pretty;
 }
+html[dir="rtl"] .td__d{ line-height:1.95; }
 
 .td__bar{
   position:absolute; left:0; right:0; bottom:0; height:2px;
-  z-index:3; background:var(--line-soft);
+  z-index:4; background:rgba(255,255,255,.08);
 }
-.td__bar i{ display:block; height:100%; width:0; background:var(--accent); }
+.td__bar i{ display:block; height:100%; width:0; background:var(--td-accent); }
 
-@media (max-width:820px){
-  .td{ height:520vh; }
-  .td__w{ padding-bottom:clamp(60px,10vh,96px); }
+/* On a phone the column cannot sit beside the drawing — there is no
+   beside. It goes to the bottom and the drawing is allowed to pass
+   behind it, under a scrim deep enough that the words still win. */
+@media (max-width:860px){
+  .td{ height:620vh; }
+  .td__w{ position:relative; }
+  .td__w::before{
+    content:''; position:absolute; inset:-34px -12vw -22vh;
+    z-index:-1; pointer-events:none;
+    background:linear-gradient(to top,
+      #07090c 26%, rgba(7,9,12,.88) 58%, rgba(7,9,12,0) 100%);
+  }
+  .td__lead{ display:none; }
+  .td__w{
+    justify-self:center; align-self:end;
+    margin-inline-start:0;
+    width:min(520px, calc(100vw - 2 * var(--gut, 20px)));
+    padding-bottom:clamp(64px,11vh,104px);
+  }
+  html[dir="rtl"] .td__w{ justify-self:center; }
+  .td__d{ max-width:none; }
 }
 
 /* With motion reduced the teardown stops being a teardown and
-   becomes what it describes: six statements, in order, held still,
-   over one frame of the drawing. */
+   becomes what it describes: seven statements, in order, held
+   still, over one frame of the drawing. */
 @media (prefers-reduced-motion:reduce){
-  .td{ height:auto; }
+  .td{ height:auto; background:#07090c; }
   .td__cam{ position:static; height:auto; padding-block:var(--sec); }
   .td__c{ height:60vh; }
-  .td__w{ position:static; align-self:auto; display:grid; gap:var(--sec); padding-bottom:0; }
+  .td__lead{ display:none; }
+  .td__k{ margin-top:0; }
+  .td__w{
+    position:static; justify-self:center; align-self:auto;
+    margin-inline:auto; width:min(640px, calc(100vw - 2 * var(--gut, 24px)));
+    display:grid; gap:var(--sec);
+  }
   .td__s{ grid-area:auto; opacity:1; transform:none; }
 }
