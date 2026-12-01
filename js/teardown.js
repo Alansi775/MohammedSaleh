@@ -22,6 +22,8 @@
         inside something.
 =================================================================== */
 
+import { loadMesh, loadHull, place, edges, Depth, occlude, strokeVisible } from './mesh.js';
+
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp  = (a, b, t) => a + (b - a) * t;
 const ease  = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
@@ -38,9 +40,50 @@ const rand = (i, s = 1) => {
 /* ============================ THE WORLD =========================
    Stations along +X. Everything is built once, in world space.
 ================================================================= */
-const ST = { arm: 0, sig: 170, conv: 340, net: 520, head: 740, air: 940 };
+const ST = { arm: 0, sig: 210, net: 430, air: 1120 };
 
-const NEAR = 24;      /* the near plane: closer than this, a point is behind us */
+/* ========================== THE FORGED PARTS ====================
+   Everything in this list is a solid model, built in .source/forge
+   and reduced to edges offline. They are placed in the same world
+   as the hand-drawn lines and seen by the same camera; the only
+   difference is that they also occlude, so what is behind them is
+   not drawn.
+
+   name / hull: files in models/. A part with no hull is drawn whole
+   and blocks nothing, which is right for wires and for anything too
+   thin to hide something.
+================================================================= */
+/* The band is modelled with the arm along its own +z. place()'s
+   ry turns local +z to (sin, 0, cos), and the limb has been swung
+   by .34 about the same axis, so the angle that lines them up is
+   a quarter turn less that swing — not more. Getting the sign
+   wrong puts the band across the arm instead of around it. */
+const SWING = .34;
+const BAND = { at: [ST.arm - 20, 0, 7], scale: .56, ry: Math.PI / 2 - SWING };
+const NETP = { at: [ST.net, 0, 0],     scale: .46 };
+
+const FORGED = [
+  { f: 'myo-pods',     hull: 'myo-pods', st: 'arm', a: 0, w: .9,  at: BAND },
+  { f: 'myo-sensors',  hull: null,       st: 'arm', a: 1, w: .85, at: BAND },
+  { f: 'myo-links',    hull: null,       st: 'arm', a: 0, w: .7,  at: BAND },
+
+  { f: 'net-maps',     hull: 'net-maps',  st: 'net', a: 0, w: .7,  at: NETP },
+  { f: 'net-kernels',  hull: null,        st: 'net', a: 1, w: 1.1, at: NETP },
+  { f: 'net-sight',    hull: null,        st: 'net', a: 1, w: .6,  at: NETP },
+  { f: 'net-feed',     hull: null,        st: 'net', a: 0, w: .5,  at: NETP },
+  { f: 'net-cells',    hull: 'net-cells', st: 'net', a: 0, w: .9,  at: NETP },
+  { f: 'net-recur',    hull: null,        st: 'net', a: 1, w: .9,  at: NETP },
+  { f: 'net-head',     hull: 'net-head',  st: 'net', a: 0, w: .9,  at: NETP },
+  { f: 'net-headwires',hull: null,        st: 'net', a: 0, w: .45, at: NETP }
+];
+
+/* The near plane. It used to sit at 24, which was fine while
+   everything was a long way off and fatal once the camera went
+   inside the network: the frames either side of the lens are three
+   or four units away and were all being clipped, so the one scene
+   that is supposed to feel enclosed came out looking like a tube
+   seen from outside. */
+const NEAR = 7;
 const FOV  = 1250;
 
 /* ---- small geometry builders. Each returns polylines, where a
@@ -220,43 +263,15 @@ function buildArm() {
     g.push(l);
   }
 
-  /* ---- the Myo band: eight rigid pods on a stretch link, not a
-     ring of dots. Each pod is a real box bent round the section,
-     so the gaps between them survive the perspective. */
-  const BX = -18, POD = 8;
+  /* ---- the leads. The band itself is no longer drawn here: it is
+     a solid model, forged from photographs of the real one, and it
+     arrives through FORGED. What stays is the eight wires leaving
+     it, which are lines and belong with the lines. */
+  const BX = -18;
   const [BY, BZ] = at(BX);
-  for (let j = 0; j < POD; j++) {
-    const a = j / POD * Math.PI * 2 - Math.PI / 2;
-    const sy = Math.sin(a), cz = Math.cos(a);
-    const c  = [BX, sy * (BY + 2.4), cz * (BZ + 2.4)];
-    const d  = [0, sy, cz];                       /* out of the skin */
-    const t  = [0, cz, -sy];                      /* round the arm   */
-    const L = 11, Wd = (2 * Math.PI * ((BY + BZ) / 2)) / POD * .78, Th = 3.2;
-    const v = [];
-    for (const sd of [-1, 1]) for (const st of [-1, 1]) for (const sl of [-1, 1])
-      v.push([c[0] + sl * L / 2,
-              c[1] + sd * d[1] * Th / 2 + st * t[1] * Wd / 2,
-              c[2] + sd * d[2] * Th / 2 + st * t[2] * Wd / 2]);
-    /* v is indexed [depth][tangent][length] — the eight corners */
-    const E = [[0,1],[2,3],[4,5],[6,7], [0,2],[1,3],[4,6],[5,7], [0,4],[1,5],[2,6],[3,7]];
-    for (const [m, n] of E) g.push({ p: [v[m], v[n]], a: 1, w: 1.15 });
-    /* the sensor plate on the inside face of every pod */
-    g.push({ p: [v[0], v[1], v[3], v[2], v[0]].map(q =>
-      [q[0], q[1] - d[1] * .2, q[2] - d[2] * .2]), a: 1, w: .55 });
-
-    /* the stretch link: a short bridge between the facing edges of
-       this pod and the next, which is what gives the band its
-       segmented look instead of one continuous hoop */
-    const b  = (j + 1) / POD * Math.PI * 2 - Math.PI / 2;
-    const sb = Math.sin(b), cb = Math.cos(b);
-    const c2 = [BX, sb * (BY + 2.4), cb * (BZ + 2.4)];
-    const t2 = [0, cb, -sb];
-    for (const sl of [-.3, .3])
-      g.push({ p: [[c[0] + sl * L, c[1] - t[1] * Wd / 2, c[2] - t[2] * Wd / 2],
-                   [c2[0] + sl * L, c2[1] + t2[1] * Wd / 2, c2[2] + t2[2] * Wd / 2]],
-               a: .5, w: .55 });
-
-    /* the lead this channel sends on to the amplifier */
+  for (let j = 0; j < 8; j++) {
+    const a2 = j / 8 * Math.PI * 2 - Math.PI / 2;
+    const c = [BX, Math.sin(a2) * (BY + 2.4), Math.cos(a2) * (BZ + 2.4)];
     g.push({ p: [c, [BX + 22 + j * 1.8, c[1] * 1.35, c[2] * 1.35],
                  [BX + 44 + j * 2.4, c[1] * 1.6 + 3, c[2] * 1.6]], a: .5, w: .65 });
   }
@@ -266,59 +281,9 @@ function buildArm() {
      foreshortens into a stack of boxes. Turning the whole station
      brings the hand toward the lens, which is the only reason it
      reads as a hand. */
-  const SW = .34, cs = Math.cos(SW), sn = Math.sin(SW);
+  const SW = SWING, cs = Math.cos(SW), sn = Math.sin(SW);
   for (const l of g) l.p = l.p.map(([x, y, z]) =>
     [ST.arm + (x - ST.arm) * cs + z * sn, y, -(x - ST.arm) * sn + z * cs]);
-  return g;
-}
-
-/* ------------------------- the network -------------------------
-   Layers of units in a lattice, far enough apart that the camera
-   can fly between them. One chain is lit all the way through: it
-   is what the eye follows once it is inside and everything else
-   is rushing past.
-================================================================= */
-const NET = [{ n: 4, m: 4 }, { n: 5, m: 5 }, { n: 5, m: 5 }, { n: 4, m: 4 }, { n: 3, m: 2 }];
-const NET_GAP = 108, NET_SP = 14;
-const unit = (li, i, j) => {
-  const L = NET[li];
-  return [ST.net + li * NET_GAP,
-          (i - (L.n - 1) / 2) * NET_SP,
-          (j - (L.m - 1) / 2) * NET_SP];
-};
-
-function buildNet() {
-  const g = [];
-  /* the lit chain, chosen once and deterministically */
-  const lit = NET.map((L, li) => [Math.floor(rand(li, 2) * L.n), Math.floor(rand(li, 5) * L.m)]);
-  const isLit = (li, i, j) => lit[li][0] === i && lit[li][1] === j;
-
-  NET.forEach((L, li) => {
-    for (let i = 0; i < L.n; i++) for (let j = 0; j < L.m; j++) {
-      const u = unit(li, i, j), on = isLit(li, i, j);
-      g.push(ring(u[0], u[1], u[2], on ? 4.4 : 2.6, on ? 26 : 14, 'x', on ? 1 : .14, on ? 1.5 : .7));
-      if (on) g.push(ring(u[0], u[1], u[2], 7.6, 30, 'x', .55, .5));
-    }
-  });
-
-  /* Edges, sampled. Drawing all of them is not more honest — it is
-     a grey rectangle, and the layer structure disappears. */
-  for (let li = 0; li < NET.length - 1; li++) {
-    const A = NET[li], B = NET[li + 1];
-    for (let i = 0; i < A.n; i++) for (let j = 0; j < A.m; j++) {
-      const u = unit(li, i, j);
-      for (let k = 0; k < 3; k++) {
-        const bi = Math.floor(rand(i * 7 + j * 13 + k, li + 1) * B.n);
-        const bj = Math.floor(rand(i * 11 + j * 3 + k, li + 4) * B.m);
-        const v = unit(li + 1, bi, bj);
-        const hot = isLit(li, i, j) && isLit(li + 1, bi, bj);
-        g.push({ p: [u, v], a: hot ? 1 : .04, w: hot ? 1 : .28 });
-      }
-    }
-    /* the lit chain always has its own edge, sampled or not */
-    g.push({ p: [unit(li, lit[li][0], lit[li][1]),
-                 unit(li + 1, lit[li + 1][0], lit[li + 1][1])], a: 1, w: 1.2 });
-  }
   return g;
 }
 
@@ -361,67 +326,6 @@ function buildSignal() {
                    [x, y+3.2, 0],[x, y-3.2, 0]],
                a: rand(i, ch) > .62 ? 1 : .22, w: .6 });
     }
-  }
-  return g;
-}
-
-/* ----------------------- the convolution -----------------------
-   Six slabs. Each is shorter in time and deeper in channels than
-   the one before it: the shape of the tensor, drawn. A kernel box
-   sits on the first slab with its lines of sight running to the
-   single cell it produces on the second. */
-function buildConv() {
-  const g = [];
-  const BL = 6;
-  const wOf = b => lerp(118, 34, b / (BL - 1));
-  const dOf = b => lerp(52, 76, b / (BL - 1));
-  for (let b = 0; b < BL; b++) {
-    const z = -b * 58, w_ = wOf(b), d_ = dOf(b), y = b * 4;
-    g.push(...plate(ST.conv, y, z, w_, d_, 3.2, b === 1 ? .55 : .18, .85));
-    const rows = 5 + b;
-    for (let r = 0; r < rows; r++) {
-      const rz = lerp(z - d_/2 + 4, z + d_/2 - 4, r / (rows - 1));
-      g.push({ p: [[ST.conv - w_/2 + 3, y + 1.8, rz], [ST.conv + w_/2 - 3, y + 1.8, rz]],
-               a: rand(r, b) > .7 ? .9 : .14, w: .5 });
-    }
-    if (b < BL - 1) {
-      const nw = wOf(b + 1), nd = dOf(b + 1);
-      for (const [sx, sz] of [[-1,-1],[1,-1],[1,1],[-1,1]])
-        g.push({ p: [[ST.conv + sx*w_/2, y, z + sz*d_/2],
-                     [ST.conv + sx*nw/2, y + 4, z - 58 + sz*nd/2]], a: .06, w: .3 });
-    }
-  }
-  /* the kernel, and the one cell it lands on */
-  const kx = ST.conv - 30, kz = -8;
-  g.push(...box(kx, 5.5, kz, 15, 7, 15, 1, 1.4));
-  for (const [sx, sz] of [[-1,-1],[1,-1],[1,1],[-1,1]])
-    g.push({ p: [[kx + sx*7.5, 2, kz + sz*7.5], [ST.conv - 10, 5.6, -58]], a: 1, w: .55 });
-  g.push(...box(ST.conv - 10, 5.6, -58, 5, 3, 5, 1, 1.3));
-  return g;
-}
-
-/* ------------------------ the classifier -----------------------
-   The last tensor flattened into a column, fanned into six, one of
-   which is allowed to win. */
-function buildHead() {
-  const g = [];
-  const col = 26, x = ST.head;
-  for (let i = 0; i < col; i++) {
-    const y = (i - (col - 1) / 2) * 3.4;
-    g.push(ring(x, y, 0, 1.15, 12, 'x', rand(i, 9) > .72 ? .9 : .2, .8));
-  }
-  const OUT = 6;
-  for (let o = 0; o < OUT; o++) {
-    const oy = (o - (OUT - 1) / 2) * 15, win = o === 2;
-    for (let i = 0; i < col; i += 2)
-      g.push({ p: [[x + 1.6, (i - (col - 1) / 2) * 3.4, 0], [x + 62, oy, 0]],
-               a: win ? .75 : .1, w: win ? .5 : .3 });
-    g.push(ring(x + 66, oy, 0, win ? 5.2 : 3, 26, 'x', win ? 1 : .22, win ? 1.5 : .8));
-    if (win) g.push(ring(x + 66, oy, 0, 9.5, 32, 'x', .6, .6));
-    const h = win ? 34 : 4 + rand(o, 3) * 7;
-    g.push({ p: [[x+86, oy-2.5, 0],[x+86+h, oy-2.5, 0],[x+86+h, oy+2.5, 0],
-                 [x+86, oy+2.5, 0],[x+86, oy-2.5, 0]],
-             a: win ? 1 : .18, w: win ? 1.1 : .6 });
   }
   return g;
 }
@@ -482,40 +386,53 @@ const SCENES = [
      ox:   how far right of centre the subject is framed, so the
            column of words on the left has room that is really empty
 
-     The spacing of `at` is the pacing. The opening two are far
-     apart on purpose: the aircraft coming apart is the moment the
-     section is spent on, and it was over too quickly when every
-     scene got an equal share of the runway. */
+     The spacing of `at` is the pacing: the aircraft coming apart
+     and the inside of the network get more of the runway than an
+     equal share, because they are what the section is for. */
   { at: .090, eye: [ST.air - 46, 128, -196], look: [ST.air, 0, 0],  roll: 0,   zoom: 1,    ox: .16 },
-  { at: .225, eye: [ST.arm + 16,  40, -225], look: [ST.arm + 28, -4, -14], roll: .04, zoom: .94, ox: .17,
-    tip: [ST.arm - 12, 19, -8] },
-  { at: .350, eye: [ST.sig + 38,  16, -300], look: [ST.sig + 38, 0, 0], roll: .03, zoom: 1, ox: .19 },
-  { at: .465, eye: [ST.conv - 160, 140, 190], look: [ST.conv + 4, 10, -140], roll: -.05, zoom: .95, ox: .19,
-    tip: [ST.conv - 30, 9, -8] },
-  /* the network, whole: far enough out that the layers read as
-     layers before the camera is allowed inside them */
-  { at: .590, eye: [ST.net - 170, 165, -400], look: [ST.net + 215, 2, 8], roll: -.05, zoom: 1.02, ox: .22,
-    tip: [ST.net + NET_GAP * 2, 10, 0] },
-  /* inside, on the lattice axis, between the second and third
-     layer — units pass the lens on both sides */
-  { at: .715, eye: [ST.net + NET_GAP * 1.35, 7, -9], look: [ST.net + NET_GAP * 4.6, 2, 2],
-    roll: .14, zoom: 1.15, ox: .15, tip: [ST.net + NET_GAP * 3, 6, 4] },
-  { at: .840, eye: [ST.head + 96, 22, -230], look: [ST.head + 52, 0, 0], roll: 0, zoom: .95, ox: .20 },
-  { at: .940, eye: [ST.air + 56, 108, -182], look: [ST.air, 2, 0],  roll: 0,   zoom: 1.05, ox: .15 }
+  { at: .215, eye: [ST.arm + 26,  34, -205], look: [ST.arm + 26, -6, -22], roll: .04, zoom: .94, ox: .17,
+    tip: [ST.arm + 6, 18, -6] },
+  { at: .330, eye: [ST.sig + 38,  16, -300], look: [ST.sig + 38, 0, 0], roll: .03, zoom: 1, ox: .19 },
+
+  /* the kernel, between the first two blocks: the scene is about
+     one question being asked, so it is framed on the thing asking */
+  { at: .455, eye: [ST.net + 4, 70, -150], look: [ST.net + 54, 4, 0], roll: .10, zoom: 1.2, ox: .17,
+    tip: [ST.net + 40, 7, 0] },
+  /* and then the whole run of it, where the trade the architecture
+     makes — fewer samples, more of them — is the shape of the thing */
+  { at: .575, eye: [ST.net - 30, 240, -620], look: [ST.net + 215, 0, 0], roll: -.05, zoom: 1.05, ox: .20,
+    tip: [ST.net + 300, 16, 0] },
+  /* inside: on the axis of the stack, between the frames, with the
+     cells of every map passing the lens on both sides */
+  /* Down the axis, and standing in the gap between two blocks.
+
+     Two things had to be true for this to read as being inside
+     something. Aimed off the line of the stack the frames leave the
+     picture immediately and it looks like a tube seen from outside.
+     And standing among the frames rather than between the blocks,
+     the nearest one is a unit away, larger than the screen, and all
+     you see is a corner of it. From the gap they nest. */
+  { at: .690, eye: [ST.net + 58, 1, -2], look: [ST.net + 560, 1, -2], roll: .05, zoom: .95, ox: .16,
+    tip: [ST.net + 300, 9, 0] },
+  /* the head commits */
+  { at: .810, eye: [ST.net + 520, 72, -250], look: [ST.net + 420, 0, 0], roll: 0, zoom: 1, ox: .19,
+    tip: [ST.net + 455, 0, 0] },
+
+  { at: .935, eye: [ST.air + 56, 108, -182], look: [ST.air, 2, 0],  roll: 0,   zoom: 1.05, ox: .15 }
 ];
 
 /* Between two scenes the camera does not take the short way. These
-   are the detours — the climb over the stack, the bank that turns
+   are the detours — the climb over the network, the bank that turns
    the frame over on the way inside it. Each is zero at both ends,
    so every scene is still arrived at exactly as written. */
 const BEND = [
   { roll: -.44, lift:  54, side:  80 },
   { roll:  .26, lift: -34, side: -56 },
-  { roll: -.36, lift:  74, side:  64 },
-  { roll:  .30, lift:  60, side: -70 },
-  { roll:  .66, lift: -26, side:  34 },
-  { roll: -.52, lift:  64, side:  86 },
-  { roll:  .34, lift:  92, side: -64 }
+  { roll: -.36, lift: 120, side:  70 },
+  { roll:  .34, lift:  70, side: -80 },
+  { roll:  .72, lift: -30, side:  40 },
+  { roll: -.56, lift:  90, side:  96 },
+  { roll:  .34, lift: 150, side: -80 }
 ];
 
 export function initTeardown(root) {
@@ -535,14 +452,27 @@ export function initTeardown(root) {
      flight is its own frame while the geometry stays one world. */
   const tag = (arr, st) => { for (const l of arr) l.st = st; return arr; };
   const WORLD = [...tag(buildArm(), 'arm'), ...tag(buildSignal(), 'sig'),
-                 ...tag(buildConv(), 'conv'), ...tag(buildNet(), 'net'),
-                 ...tag(buildHead(), 'head'), ...tag(buildDrone(), 'air')];
+                 ...tag(buildDrone(), 'air')];
+
+  /* The forged parts load after the page does. Until they arrive
+     the section still draws — the limb, the signal and the
+     aircraft are lines and need nothing — and each part joins the
+     drawing as it lands. */
+  const SOLID = [];
+  Promise.all(FORGED.map(async d => {
+    const [mesh, hull] = await Promise.all([
+      loadMesh(`models/${d.f}.json`),
+      d.hull ? loadHull(`models/${d.hull}-hull.json`) : null
+    ]);
+    SOLID.push({ ...d, mesh, hull, pl: place(d.at) });
+    frame();
+  })).catch(e => console.warn('teardown models:', e.message));
 
   /* which station each scene is standing in */
-  const AT_ST = ['air', 'arm', 'sig', 'conv', 'net', 'net', 'head', 'air'];
+  const AT_ST = ['air', 'arm', 'sig', 'net', 'net', 'net', 'net', 'air'];
 
   function stations(t) {
-    const v = { arm: 0, sig: 0, conv: 0, net: 0, head: 0, air: 0 };
+    const v = { arm: 0, sig: 0, net: 0, air: 0 };
     const HOLD = .024;
     SCENES.forEach((s, i) => {
       const prev = i ? (SCENES[i-1].at + s.at) / 2 : -.2;
@@ -554,6 +484,10 @@ export function initTeardown(root) {
   }
 
   let W = 0, H = 0, DPR = 1, raf = 0;
+  /* One depth buffer, rebuilt on resize. Three pixels is plenty:
+     it is deciding whether a line is inside a solid, and being a
+     little generous about that costs nothing. */
+  let depth = Depth(1, 1, 3);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------ the camera ------------------------
@@ -651,6 +585,35 @@ export function initTeardown(root) {
 
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const vis = stations(t);
+    const eye = [c.x, c.y, c.z];
+    const pj = q => project(q, c);
+
+    /* Everything solid goes into the depth buffer first, so that
+       every line drawn after it — forged or hand-drawn — can be
+       asked whether it is actually in front of the metal. */
+    depth.clear();
+    for (const d of SOLID) {
+      if (!d.hull || vis[d.st] < .02) continue;
+      occlude(d.hull, d.pl, depth, pj);
+    }
+
+    for (const d of SOLID) {
+      const sv = vis[d.st];
+      if (sv < .02) continue;
+      ctx.strokeStyle = d.a > .5 ? ACC : DIM;
+      edges(d.mesh, d.pl, eye, (A, B, hard) => {
+        const a = pj(A), b = pj(B);
+        const s = clipped(a, b);
+        if (!s) return;
+        const kk = Math.min(Math.max(s[0].k, .04), 3.2);
+        const fade  = clamp(kk / .5) * clamp(2.6 - kk * .40, .45, 1);
+        const alpha = (d.a > .5 ? 1 : .78) * fade * present * sv * (hard ? 1 : .8);
+        if (alpha < .012) return;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = Math.max(.4, d.w * clamp(kk * 1.2, .45, 2.2));
+        strokeVisible(ctx, s[0], s[1], depth);
+      });
+    }
 
     for (const l of WORLD) {
       const sv = vis[l.st];
@@ -670,7 +633,7 @@ export function initTeardown(root) {
         ctx.strokeStyle = l.a > .5 ? ACC : DIM;
         ctx.globalAlpha = alpha;
         ctx.lineWidth = Math.max(.45, l.w * clamp(kk * 1.4, .5, 2.6));
-        ctx.beginPath(); ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y); ctx.stroke();
+        strokeVisible(ctx, s[0], s[1], depth);
       }
     }
     ctx.globalAlpha = 1;
@@ -793,6 +756,7 @@ export function initTeardown(root) {
     W = r.width; H = r.height;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    depth = Depth(W, H, 3);
     frame();
   };
   /* A sticky frame is offscreen at load, so it measures zero and

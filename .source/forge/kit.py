@@ -365,3 +365,18 @@ def frame(u, v, w, o=(0, 0, 0)):
                  o[1] + u[1] * a + v[1] * b + w[1] * d,
                  o[2] + u[2] * a + v[2] * b + w[2] * d) for a, b in pts]
     return f
+
+
+def strip(A, B):
+    """A quad band between two closed rings of equal length.
+
+    Unlike loft() this adds no caps, which is what a part with a
+    hole in it needs: a frame is four bands — outside, inside, front
+    and back — and a centroid fan would close the hole.
+    """
+    m = Mesh()
+    k = len(A)
+    for i in range(k):
+        j = (i + 1) % k
+        m.quad(A[i], A[j], B[j], B[i])
+    return m

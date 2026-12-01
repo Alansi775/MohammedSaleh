@@ -1,18 +1,26 @@
 <!doctype html><meta charset="utf-8"><title>motor check</title>
 <style>html,body{margin:0;background:#07090c}canvas{display:block}</style>
-<canvas id="c" width="1500" height="560"></canvas>
+<canvas id="c" width="1500" height="1680"></canvas>
 <script type="module">
 import { loadMesh, loadHull, place, edges, Depth, occlude, strokeVisible } from '../../js/mesh.js';
 const ctx = document.getElementById('c').getContext('2d');
 const FOV = 1250, NEAR = 10;
+/* name, hull name (null = draw whole, occlude nothing), accent */
 const SPEC = [
-  ['myo-pods', 0, 0], ['myo-sensors', 0, 1], ['myo-links', 0, 0],
+  ['net-maps',      'net-maps',  0],
+  ['net-kernels',   null,        1],
+  ['net-cells',     'net-cells', 0],
+  ['net-head',      'net-head',  0],
+  ['net-sight',     null,        1],
+  ['net-recur',     null,        1],
+  ['net-headwires', null,        0],
+  ['net-feed',      null,        0],
 ];
 const parts = [];
-for (const [n, dy, acc] of SPEC)
+for (const [n, h, acc] of SPEC)
   parts.push({ mesh: await loadMesh(`../../models/${n}.json`),
-               hull: await loadHull(`../../models/${n.startsWith('myo') ? 'myo-pods' : n}-hull.json`),
-               dy, acc, noHull: n !== 'myo-pods' && n.startsWith('myo') });
+               hull: h ? await loadHull(`../../models/${h}-hull.json`) : null,
+               dy: 0, acc, noHull: !h });
 const aim = (eye, look) => {
   const dx=look[0]-eye[0], dy=look[1]-eye[1], dz=look[2]-eye[2];
   const r=Math.hypot(dx,dz)||1e-4;
@@ -25,24 +33,24 @@ const mk = (cam) => (p) => {
   const cp = Math.cos(-cam.pitch), sp = Math.sin(-cam.pitch);
   const y1 = y*cp - z1*sp; z1 = y*sp + z1*cp;
   const k = FOV*(cam.zoom||1)/z1;
-  return { x: cam.ox + x1*k, y: 280 - y1*k, k, z: z1 };
+  return { x: cam.ox + x1*k, y: cam.oy - y1*k, k, z: z1 };
 };
 const SHOTS = [
-  { exp:0, eye:[-40, 120, -300], look:[0, 0, 0], zoom:1 },
-  { exp:0, eye:[-260, 40, -210], look:[0, 0, 0], zoom:1 },
-  { exp:0, eye:[  10, 300, -40], look:[0, 0, 0], zoom:1 },
+  { eye:[-360, 430, -1500], look:[480,  0,  0], zoom:1   },
+  { eye:[  26,  10,  -14],  look:[980,  4, 10], zoom:1   },
+  { eye:[1180, 110, -420],  look:[940,  0,  0], zoom:1.1 },
 ];
 let i = 0;
 ctx.lineCap='round';
 for (const sh of SHOTS) {
   const cam = { x:sh.eye[0], y:sh.eye[1], z:sh.eye[2], ...aim(sh.eye, sh.look),
-                zoom:sh.zoom, ox: 250 + i*500 };
+                zoom:sh.zoom, ox: 750, oy: 280 + i*560 };
   const project = mk(cam); i++;
-  const depth = Depth(1500, 560, 2);
+  const depth = Depth(1500, 1680, 2);
   depth.clear();
-  for (const p of parts) if (!p.noHull) occlude(p.hull, place({ at:[0, p.dy*sh.exp, 0] }), depth, project);
+  for (const p of parts) if (!p.noHull) occlude(p.hull, place({}), depth, project);
   for (const p of parts) {
-    const pl = place({ at:[0, p.dy*sh.exp, 0] });
+    const pl = place({});
     edges(p.mesh, pl, sh.eye, (A,B,hard)=>{
       const a = project(A), b = project(B);
       if (a.z < NEAR || b.z < NEAR) return;

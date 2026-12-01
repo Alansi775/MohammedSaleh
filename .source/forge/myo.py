@@ -126,5 +126,5 @@ if __name__ == '__main__':
     for name, m in hulls().items():
         if not m.t:
             continue
-        n = write_hull(os.path.join(models, name + '-hull.json'), m, scale=1.0)
+        n = write_hull(os.path.join(models, name + '-hull.json'), m, scale=1.0, zup=False)
         print(f'{name + "-hull":19s} {n:5d} tris')
