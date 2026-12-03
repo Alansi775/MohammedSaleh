@@ -18,14 +18,20 @@
 
 <script>
 (function(){
+  var h = new Date().getHours();
+  var clock = (h >= 7 && h < 19) ? 'light' : 'dark';
+  var theme = clock;
   try{
-    var saved = localStorage.getItem('ms.theme');
-    var h = new Date().getHours();
-    var theme = (saved === 'light' || saved === 'dark') ? saved : (h >= 7 && h < 19 ? 'light' : 'dark');
-    document.documentElement.dataset.theme = theme;
-    var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', theme === 'dark' ? '#000000' : '#ffffff');
-  }catch(e){ document.documentElement.dataset.theme = 'light'; }
+    var o = JSON.parse(localStorage.getItem('ms.theme') || 'null');
+    /* An override only holds for the half of the day it was made in.
+       An older build stored a bare "light" or "dark" with no expiry,
+       which left anyone who ever touched the button stuck on one
+       theme for good; those are ignored, which releases them. */
+    if (o && o.phase === clock && (o.v === 'light' || o.v === 'dark')) theme = o.v;
+  }catch(e){}
+  document.documentElement.dataset.theme = theme;
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', theme === 'dark' ? '#000000' : '#ffffff');
 })();
 </script>
 </head>

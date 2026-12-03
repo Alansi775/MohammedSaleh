@@ -119,23 +119,46 @@ function setTheme(next){
   else commit();
 }
 
-function initTheme(){
-  let manual = null;
-  try {
-    const v = localStorage.getItem(LS_THEME);
-    if (v === 'light' || v === 'dark') manual = v;
-  } catch(e){}
+/* The override, if it still applies.
 
+   It is scoped to the half of the day it was made in, so the clock
+   takes back over at the next turnover. Before this, one tap of the
+   button wrote a bare "light" or "dark" that never expired: the site
+   advertises that it follows the clock, and a single tap at midnight
+   quietly ended that forever, with no way back short of clearing the
+   site's data. Such a value is treated as expired, which releases
+   anyone it left stuck.
+
+   The inline script in each page's <head> reads the same key the same
+   way, because it has to decide before this file has loaded. */
+function readOverride(){
+  try{
+    const o = JSON.parse(localStorage.getItem(LS_THEME) || 'null');
+    if (o && o.phase === clockTheme() && (o.v === 'light' || o.v === 'dark')) return o.v;
+    if (o) localStorage.removeItem(LS_THEME);
+  }catch(e){}
+  return null;
+}
+
+function initTheme(){
+  setTheme(readOverride() || clockTheme());
   writeThemeColor(currentTheme() === 'dark' ? '#000000' : '#ffffff');
 
   $('#themebtn')?.addEventListener('click', ()=>{
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
-    manual = next;
-    try { localStorage.setItem(LS_THEME, next); } catch(e){}
+    try {
+      localStorage.setItem(LS_THEME, JSON.stringify({ v: next, phase: clockTheme() }));
+    } catch(e){}
     setTheme(next);
   });
 
-  setInterval(()=>{ if (!manual) setTheme(clockTheme()); }, 60000);
+  /* Re-read the override each time rather than holding it in a
+     closure: that is what lets it expire on its own at the turnover. */
+  const follow = ()=> setTheme(readOverride() || clockTheme());
+  setInterval(follow, 60000);
+  document.addEventListener('visibilitychange', ()=>{
+    if (!document.hidden) follow();
+  });
 }
 
 /* How far through the piece you are. On a page this long it is the

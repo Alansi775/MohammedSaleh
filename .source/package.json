@@ -1,0 +1,8 @@
+{
+  "name": "mohammedsaleh-authoring",
+  "private": true,
+  "description": "Tools that are run by hand to make and check the site. Nothing here is served: the site itself has no dependencies and no build step.",
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}
