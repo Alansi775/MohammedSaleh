@@ -30,11 +30,11 @@ for (const [theme, hour] of [['light', 9], ['dark', 21]]) {
   const miss = [];
   p.on('response', r => { if (r.status() >= 400) miss.push(r.status() + ' ' + r.url().split('/').pop()); });
   await p.goto('http://local.test/index.html', { waitUntil:'networkidle' });
-  const el = await p.$('.marks');
-  if (!el) { console.log(theme, 'NO .marks'); await ctx.close(); continue; }
+  const el = await p.$('.orgs');
+  if (!el) { console.log(theme, 'NO .orgs'); await ctx.close(); continue; }
   await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(700);
   const box = await el.boundingBox();
-  await p.screenshot({ path: `${process.argv[2]}/marks-${theme}.png`,
+  await p.screenshot({ path: `${process.argv[2]}/orgs-${theme}.png`,
     clip: { x: 0, y: Math.max(0, box.y - 60), width: 1440, height: 260 } });
   console.log(theme, 'ok', miss.length ? 'MISSING: ' + miss.join(', ') : 'nothing 404s');
   await ctx.close();

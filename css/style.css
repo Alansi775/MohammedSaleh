@@ -218,16 +218,24 @@ body.is-locked .nav{ opacity:0; pointer-events:none; }
 .nav__links a.is-active{ color:var(--fg); }
 @media (max-width:920px){ .nav__links{ display:none; } }
 
-.mark{ display:flex; align-items:center; gap:10px; justify-self:end; }
-.mark__g{
-  width:30px; height:30px; border-radius:9px;
-  background:var(--fg); color:var(--bg);
-  display:grid; place-items:center;
-  font-family:var(--ff-mono); font-size:13px; font-weight:600;
-  flex:none;
+/* The name, plain.
+
+   It was two initials in a filled black tile, which is a placeholder
+   for a logo rather than one. Set in the body weight it is just the
+   name, which is what it should be: the work is the thing being
+   looked at, and the corner of the nav is not where to be clever.
+========================================================= */
+.mark{
+  display:flex; align-items:center; justify-self:end;
+  font-size:15.5px; font-weight:500;
+  letter-spacing:-.008em;
+  color:var(--fg);
+  transition:opacity .3s var(--e);
 }
-.mark__n{ font-size:14px; font-weight:550; letter-spacing:-.012em; }
-@media (max-width:760px){ .mark__n{ display:none; } }
+.mark:hover{ opacity:.62; }
+.mark__n{ white-space:nowrap; }
+html[dir="rtl"] .mark{ letter-spacing:normal; }
+@media (max-width:760px){ .mark{ font-size:14px; } }
 
 /* segmented language control */
 .seg{ position:relative; display:flex; align-items:center;
@@ -1653,7 +1661,7 @@ html[dir="rtl"] .ai:not(.is-big){ left:auto; }
 /* expanded, it still centres itself */
 html[dir="rtl"] .ai.is-big{ right:auto; left:50%; }
 
-/* ======================= THE MARKS =======================
+/* ======================== THE ORGS =======================
    The places the work has been.
 
    None of these is drawn as a picture. Each file is alpha only —
@@ -1672,16 +1680,23 @@ html[dir="rtl"] .ai.is-big{ right:auto; left:50%; }
    purpose: a relative url() inside a custom property resolves
    against the stylesheet that consumes it, which is a very quiet
    way to 404 every one of these.
+
+   These are .org and not .mark because .mark is already the name of
+   the wordmark in the nav. Giving them that name put a grey
+   background and half-opacity on the one piece of type at the top of
+   every page, which is what a class-name collision looks like: not
+   an error anywhere, just something wrong somewhere else.
 ========================================================= */
-.marks{
-  display:flex; flex-wrap:wrap; align-items:center;
-  gap:clamp(26px,4.4vw,56px);
-  margin-top:clamp(44px,6vh,76px);
-  padding-top:clamp(28px,4vh,44px);
+.orgs{
+  display:flex; flex-wrap:wrap;
+  align-items:center; justify-content:center;
+  gap:clamp(30px,5vw,68px) clamp(34px,5.4vw,76px);
+  margin-top:clamp(52px,7vh,88px);
+  padding-top:clamp(34px,4.6vh,54px);
   border-top:1px solid var(--line-soft);
   list-style:none;
 }
-.mark{
+.org{
   display:block;
   width:var(--w); height:var(--h);
   background-color:var(--muted);
@@ -1694,20 +1709,20 @@ html[dir="rtl"] .ai.is-big{ right:auto; left:50%; }
 /* Grey on white and grey on black are not the same amount of grey:
    the same value that reads as restrained on paper disappears on
    ink. */
-html[data-theme="dark"] .mark{ opacity:.74; }
-.mark:hover,
-.mark:focus-visible{
+html[data-theme="dark"] .org{ opacity:.74; }
+.org:hover,
+.org:focus-visible{
   opacity:1; background-color:var(--fg); transform:translateY(-2px);
 }
 
 /* ratio, then the height that makes it weigh the same as the rest */
-.mark--meta    { --src:url(../assets/logos/meta.png);         --h:23px; --w:114px; }
-.mark--ytubio  { --src:url(../assets/logos/ytubio.png);       --h:21px; --w:136px; }
-.mark--iotrocop{ --src:url(../assets/logos/iotrocop.png);     --h:31px; --w:45px;  }
-.mark--msgone  { --src:url(../assets/logos/msgone.png);       --h:30px; --w:28px;  }
-.mark--almutlaq{ --src:url(../assets/logos/almutlaq.png);     --h:22px; --w:129px; }
-.mark--labc    { --src:url(../assets/logos/labcihazlari.png); --h:22px; --w:121px; }
+.org--meta    { --src:url(../assets/logos/meta.png);         --h:23px; --w:114px; }
+.org--ytubio  { --src:url(../assets/logos/ytubio.png);       --h:21px; --w:136px; }
+.org--iotrocop{ --src:url(../assets/logos/iotrocop.png);     --h:31px; --w:45px;  }
+.org--msgone  { --src:url(../assets/logos/msgone.png);       --h:30px; --w:28px;  }
+.org--almutlaq{ --src:url(../assets/logos/almutlaq.png);     --h:22px; --w:129px; }
+.org--labc    { --src:url(../assets/logos/labcihazlari.png); --h:22px; --w:121px; }
 
 @media (max-width:640px){
-  .marks{ gap:clamp(22px,7vw,34px); }
+  .orgs{ gap:clamp(22px,7vw,34px); }
 }
