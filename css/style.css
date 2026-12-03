@@ -1652,3 +1652,62 @@ html[dir="rtl"] .ai:not(.is-big){ left:auto; }
 }
 /* expanded, it still centres itself */
 html[dir="rtl"] .ai.is-big{ right:auto; left:50%; }
+
+/* ======================= THE MARKS =======================
+   The places the work has been.
+
+   None of these is drawn as a picture. Each file is alpha only —
+   the shape of the mark, trimmed to its own ink, written white by
+   .source/logos.mjs — and the page paints that shape with
+   background-color through a mask. So all seven are one colour,
+   they follow the theme, and not one of them arrives carrying its
+   own background or its own blue.
+
+   Heights are set per mark rather than shared, because equal height
+   is not equal weight: a square mark at the height of a six-to-one
+   lockup looks twice the size of everything beside it. These are
+   tuned so each occupies about the same area.
+
+   The url() sits in the rule and not in a custom property on
+   purpose: a relative url() inside a custom property resolves
+   against the stylesheet that consumes it, which is a very quiet
+   way to 404 every one of these.
+========================================================= */
+.marks{
+  display:flex; flex-wrap:wrap; align-items:center;
+  gap:clamp(26px,4.4vw,56px);
+  margin-top:clamp(44px,6vh,76px);
+  padding-top:clamp(28px,4vh,44px);
+  border-top:1px solid var(--line-soft);
+  list-style:none;
+}
+.mark{
+  display:block;
+  width:var(--w); height:var(--h);
+  background-color:var(--muted);
+  -webkit-mask:var(--src) center / contain no-repeat;
+          mask:var(--src) center / contain no-repeat;
+  opacity:.58;
+  transition:opacity .35s var(--e), background-color .35s var(--e),
+             transform .35s var(--e);
+}
+/* Grey on white and grey on black are not the same amount of grey:
+   the same value that reads as restrained on paper disappears on
+   ink. */
+html[data-theme="dark"] .mark{ opacity:.74; }
+.mark:hover,
+.mark:focus-visible{
+  opacity:1; background-color:var(--fg); transform:translateY(-2px);
+}
+
+/* ratio, then the height that makes it weigh the same as the rest */
+.mark--meta    { --src:url(../assets/logos/meta.png);         --h:23px; --w:114px; }
+.mark--ytubio  { --src:url(../assets/logos/ytubio.png);       --h:21px; --w:136px; }
+.mark--iotrocop{ --src:url(../assets/logos/iotrocop.png);     --h:31px; --w:45px;  }
+.mark--msgone  { --src:url(../assets/logos/msgone.png);       --h:30px; --w:28px;  }
+.mark--almutlaq{ --src:url(../assets/logos/almutlaq.png);     --h:22px; --w:129px; }
+.mark--labc    { --src:url(../assets/logos/labcihazlari.png); --h:22px; --w:121px; }
+
+@media (max-width:640px){
+  .marks{ gap:clamp(22px,7vw,34px); }
+}
