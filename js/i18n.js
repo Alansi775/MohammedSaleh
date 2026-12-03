@@ -112,9 +112,9 @@ export const T = {
     'yshop.o': 'Full-stack · AI',
     'yshop.d': 'E-commerce, CRM, ERP and delivery in one system. Recommendations run on vector embeddings and semantic search rather than category rules, with retrieval-augmented answers over the catalogue and live courier tracking across customer, store and admin.',
 
-    'marin.t': 'IOTROCOP Marin — Yacht Control',
-    'marin.o': 'Architecture to interface',
-    'marin.d': 'End-to-end automation for a yacht: firmware on the board, the broker in between, and an iOS app that makes it feel like one object. Built the whole chain — hardware integration, backend, and the interface people actually touch.',
+    'marin.t': 'Luma Marine \u2014 Yacht Automation',
+    'marin.o': 'Built at IOTROCOP \u00b7 architecture to interface',
+    'marin.d': 'Yacht automation as one system: lights, power, tanks and alarms on a single wired network, with screens at the helm, in the engine room and in every cabin. Built the whole chain \u2014 firmware on the board, the broker between, and the app people actually touch.',
 
     'smarthome.t': 'Smart Home Controller',
     'smarthome.o': 'Embedded + on-device ML',
@@ -295,9 +295,9 @@ export const T = {
     'yshop.o': 'متكاملة · ذكاء اصطناعي',
     'yshop.d': 'متجر إلكتروني وإدارة علاقات وموارد وتوصيل، في نظام واحد. التوصيات مبنية على تمثيل المنتجات كمتجهات وبحث بالمعنى لا بقواعد تصنيف جاهزة، مع إجابات تستند إلى بيانات المتجر نفسه، وتتبّع حيّ للمندوب في لوحات العميل والمتجر والإدارة.',
 
-    'marin.t': 'IOTROCOP Marin — تحكّم يخوت',
-    'marin.o': 'من المعمارية إلى الواجهة',
-    'marin.d': 'أتمتة كاملة ليخت: برمجيات ثابتة على اللوحة، وطبقة وسيطة فوقها، وتطبيق iOS يجعلها كلها تبدو شيئاً واحداً. بنيت السلسلة من أولها لآخرها — العتاد والخادم والواجهة.',
+    'marin.t': 'Luma Marine — أتمتة اليخوت',
+    'marin.o': 'بُني في IOTROCOP · من المعمارية إلى الواجهة',
+    'marin.d': 'أتمتة اليخت كمنظومة واحدة: الإضاءة والطاقة والخزّانات والإنذارات على شبكة سلكية واحدة، وشاشات عند الدفّة وفي غرفة المحرّك وفي كل مقصورة. بنيت السلسلة كاملة — البرمجية على اللوحة، والوسيط بينهما، والتطبيق الذي يلمسه الناس.',
 
     'smarthome.t': 'متحكّم المنزل الذكي',
     'smarthome.o': 'أنظمة مدمجة + تعلّم على الجهاز',
@@ -478,9 +478,9 @@ export const T = {
     'yshop.o': 'Full-stack · Yapay zekâ',
     'yshop.d': 'E-ticaret, CRM, ERP ve teslimat tek sistemde. Öneriler kategori kurallarıyla değil vektör gömmeleri ve anlamsal aramayla çalışıyor; katalog üzerinde RAG yanıtları ve müşteri, mağaza ve yönetim panelleri arasında canlı kurye takibi var.',
 
-    'marin.t': 'IOTROCOP Marin — Yat Kontrolü',
-    'marin.o': 'Mimariden arayüze',
-    'marin.d': 'Bir yat için uçtan uca otomasyon: karttaki gömülü yazılım, aradaki broker ve hepsini tek bir nesne gibi hissettiren bir iOS uygulaması. Zincirin tamamı — donanım, arka uç ve arayüz.',
+    'marin.t': 'Luma Marine — Yat Otomasyonu',
+    'marin.o': 'IOTROCOP bünyesinde · mimariden arayüze',
+    'marin.d': 'Yat otomasyonu tek bir sistem olarak: ışıklar, güç, tanklar ve alarmlar tek bir kablolu ağda; dümende, makine dairesinde ve her kabinde ekranlar. Zinciri baştan sona kurdum — karttaki yazılım, aradaki broker ve insanların gerçekten dokunduğu uygulama.',
 
     'smarthome.t': 'Akıllı Ev Kontrolcüsü',
     'smarthome.o': 'Gömülü + cihaz üstü ML',

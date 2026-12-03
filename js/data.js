@@ -143,6 +143,7 @@ export const PROJECTS = [
     orientation: 'portrait',
     media: shots('marin', 15),
     links: [
+      { k: 'l.site', url: 'https://lumamarine.com/en' },
       { k: 'l.case', url: 'https://slender-forsythia-e75.notion.site/IOTROCOP-Marin-240883fb9e35803ca422c3cb6dab7bf9' }
     ],
     stack: ['STM32', 'ESP32', 'MQTT', 'SwiftUI', 'Firebase'],

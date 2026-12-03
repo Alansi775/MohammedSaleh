@@ -33,6 +33,7 @@ const H   = 128;                     /* exported height; shown at a quarter of i
 const JOBS = [
   { file: 'meta.svg',          name: 'meta',         alpha: true  },
   { file: 'iotrocop.svg',      name: 'iotrocop',     alpha: true  },
+  { file: 'luma.png',          name: 'luma',         alpha: true  },
   { file: 'msgone-mark.png',   name: 'msgone',       alpha: false },
   { file: 'ytubio.png',        name: 'ytubio',       alpha: true  },
   { file: 'almutlaq.png',      name: 'almutlaq',     alpha: true  },

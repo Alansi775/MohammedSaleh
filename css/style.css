@@ -1690,7 +1690,10 @@ html[dir="rtl"] .ai.is-big{ right:auto; left:50%; }
 .orgs{
   display:flex; flex-wrap:wrap;
   align-items:center; justify-content:center;
-  gap:clamp(30px,5vw,68px) clamp(34px,5.4vw,76px);
+  /* Tight enough that seven marks hold one line on a laptop. They
+     wrap to two below that, which is fine — one orphan on a second
+     row is not. */
+  gap:clamp(26px,3.4vw,42px) clamp(28px,3.8vw,52px);
   margin-top:clamp(52px,7vh,88px);
   padding-top:clamp(34px,4.6vh,54px);
   border-top:1px solid var(--line-soft);
@@ -1719,6 +1722,7 @@ html[data-theme="dark"] .org{ opacity:.74; }
 .org--meta    { --src:url(../assets/logos/meta.png);         --h:23px; --w:114px; }
 .org--ytubio  { --src:url(../assets/logos/ytubio.png);       --h:21px; --w:136px; }
 .org--iotrocop{ --src:url(../assets/logos/iotrocop.png);     --h:31px; --w:45px;  }
+.org--luma    { --src:url(../assets/logos/luma.png);         --h:27px; --w:76px;  }
 .org--msgone  { --src:url(../assets/logos/msgone.png);       --h:30px; --w:28px;  }
 .org--almutlaq{ --src:url(../assets/logos/almutlaq.png);     --h:22px; --w:129px; }
 .org--labc    { --src:url(../assets/logos/labcihazlari.png); --h:22px; --w:121px; }
