@@ -193,7 +193,9 @@ export const EXPERIENCE = [
     bullets: ['e.msg.1', 'e.msg.2', 'e.msg.3', 'e.msg.4', 'e.msg.5', 'e.msg.6']
   },
   {
-    id: 'emgchal', org: 'EEG/EMG Foundation Challenge 2026 · Track 04', range: 'Oct — Nov 2026', type: 't.team',
+    id: 'emgchal',
+    org: 'EEG/EMG Foundation Challenge 2026 · Track 04 · Meta Reality Labs data, NeurIPS Brain & Body',
+    range: 'Oct — Nov 2026', type: 't.team',
     bullets: ['e.chal.1', 'e.chal.2', 'e.chal.3', 'e.chal.4', 'e.chal.5']
   },
   {

@@ -148,7 +148,7 @@ export const T = {
     'e.msg.6':'Ran releases to TestFlight and Play internal testing against a separate test environment, with notes and checklists for the product owner',
 
     'emgchal.t':'Team Coordinator & ML Engineer',
-    'e.chal.1':'Coordinated a four-person remote team predicting 20 hand joint angles from 16-channel wrist EMG, on a sealed test set of unseen users \u2014 results pending',
+    'e.chal.1':'Coordinated a four-person remote team on the emg2pose task from Meta Reality Labs \u2014 20 hand joint angles from 16-channel wrist EMG, scored on a sealed cohort of unseen users; results pending',
     'e.chal.2':'Built the multi-task model: one network trained for regression and tracking together, with AdamW, warm-up and cosine schedule, and safe resume from atomic checkpoints after cluster pre-emption',
     'e.chal.3':'Added a masked loss over partly valid windows, taking the usable training set from about 203k windows to about 353k',
     'e.chal.4':'Extended the pre-registered decision gate to confirm on 20 unseen users instead of 7, with paired-bootstrap confidence intervals, and fixed a bug that silently ignored rescored epochs',
@@ -331,7 +331,7 @@ export const T = {
     'e.msg.6':'أدرت الإصدارات إلى TestFlight واختبار Play الداخلي على بيئة اختبار منفصلة، مع ملاحظات وقوائم فحص لمالك المنتج',
 
     'emgchal.t':'منسّق الفريق ومهندس تعلّم آلي',
-    'e.chal.1':'نسّقت فريقاً عن بُعد من أربعة للتنبؤ بعشرين زاوية مفصل لليد من إشارة عضلية بستّ عشرة قناة، على مجموعة اختبار مغلقة لمستخدمين جدد — النتائج قيد الانتظار',
+    'e.chal.1':'نسّقت فريقاً عن بُعد من أربعة على مهمة emg2pose من Meta Reality Labs — عشرون زاوية مفصل لليد من إشارة عضلية بستّ عشرة قناة، تُقاس على مجموعة مغلقة من مستخدمين جدد؛ النتائج قيد الانتظار',
     'e.chal.2':'بنيت نموذج المهام المتعددة: شبكة واحدة تتدرّب على الانحدار والتتبّع معاً، بـAdamW وإحماء وجدول جيبي، واستئناف آمن من نقاط حفظ ذرّية بعد انقطاع العنقود',
     'e.chal.3':'أضفت دالة خسارة مقنّعة على النوافذ الصالحة جزئياً، فارتفع التدريب المستخدَم من نحو 203 ألف نافذة إلى نحو 353 ألفاً',
     'e.chal.4':'وسّعت بوابة القرار المسجّلة مسبقاً لتتأكّد على عشرين مستخدماً غير مرئي بدل سبعة، بفواصل ثقة بالـbootstrap المزدوج، وأصلحت خطأ كان يتجاهل الحقب المعاد تقييمها بصمت',
@@ -514,7 +514,7 @@ export const T = {
     'e.msg.6':'Ayr\u0131 bir test ortam\u0131na kar\u015f\u0131 TestFlight ve Play i\u00e7 test s\u00fcr\u00fcmlerini, notlar ve kontrol listeleriyle y\u00f6nettim',
 
     'emgchal.t':'Tak\u0131m Koordinat\u00f6r\u00fc & ML M\u00fchendisi',
-    'e.chal.1':'16 kanall\u0131 bilek EMG\u2019sinden 20 el eklem a\u00e7\u0131s\u0131n\u0131 tahmin eden d\u00f6rt ki\u015filik uzak tak\u0131m\u0131 koordine ettim; m\u00fchürl\u00fc test k\u00fcmesi g\u00f6r\u00fclmemi\u015f kullan\u0131c\u0131lardan \u2014 sonu\u00e7lar beklemede',
+    'e.chal.1':'Meta Reality Labs\u2019\u0131n emg2pose g\u00f6revinde d\u00f6rt ki\u015filik uzak tak\u0131m\u0131 koordine ettim \u2014 16 kanall\u0131 bilek EMG\u2019sinden 20 el eklem a\u00e7\u0131s\u0131, g\u00f6r\u00fclmemi\u015f kullan\u0131c\u0131lardan olu\u015fan m\u00fch\u00fcrl\u00fc bir kohortta \u00f6l\u00e7\u00fcl\u00fcyor; sonu\u00e7lar beklemede',
     'e.chal.2':'\u00c7ok g\u00f6revli modeli kurdum: regresyon ve takibi birlikte \u00f6\u011frenen tek a\u011f; AdamW, \u0131s\u0131nma ve kosin\u00fcs plan\u0131, k\u00fcme kesintisi sonras\u0131 atomik kontrol noktalar\u0131ndan g\u00fcvenli devam',
     'e.chal.3':'K\u0131smen ge\u00e7erli pencerelerde maskeli kay\u0131p ekledim; kullan\u0131labilir e\u011fitim verisi ~203binden ~353bin pencereye \u00e7\u0131kt\u0131',
     'e.chal.4':'\u00d6n kay\u0131tl\u0131 karar kap\u0131s\u0131n\u0131 7 yerine 20 g\u00f6r\u00fclmemi\u015f kullan\u0131c\u0131da do\u011frulayacak \u015fekilde geni\u015flettim ve yeniden puanlanan epoklar\u0131 sessizce yok sayan hatay\u0131 d\u00fczelttim',
