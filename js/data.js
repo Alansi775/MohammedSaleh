@@ -35,6 +35,16 @@ export const PIPELINE = [
 const shots = (prefix, n, from = 0) =>
   Array.from({ length: n }, (_, i) => `assets/${prefix}${i + from}.png`);
 
+/* The reel opens on the one that reads best cold — a room, a hand,
+   a thing moving — not on whatever happens to be first in the grid.
+   Order it here; the grid is not affected.
+
+   The wide recordings run first and the three phone recordings
+   after them, together. Alternating the two shapes makes the rail
+   jump width at every step, which reads as a mistake; grouped, the
+   change of shape happens once and looks deliberate. */
+export const REEL = ['smarthome', 'yshop', 'noota', 'minibus', 'emg', 'drone', 'pcbai'];
+
 export const PROJECTS = [
   {
     id: 'pcbai',

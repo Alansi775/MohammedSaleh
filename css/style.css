@@ -1795,6 +1795,13 @@ html[data-theme="dark"] .org{ opacity:.74; }
    video centred in a wide box with two empty columns beside it is a
    story, and this is not that.
 
+   The words sit on the picture, centred, the way they do on a
+   product page — and step down below it the moment the player takes
+   over, because a title across somebody's video is a title in the
+   way. The controls sit on the picture too: arrows at the edges of
+   the frame, the position marks along the bottom. Nothing is parked
+   in a bar underneath.
+
    It is a scroll container with snap points, so a trackpad, a touch
    screen and the arrow keys all move it before any script runs. The
    looping is a full copy of the set on each side: scroll past the
@@ -1803,9 +1810,10 @@ html[data-theme="dark"] .org{ opacity:.74; }
    already showing. There is no end to reach, in either direction.
 ========================================================= */
 .reel{ padding-block:var(--sec); overflow:hidden; }
+.reel__stage{ position:relative; }
 
 .reel__t{
-  --h:min(54vh, 460px);
+  --h:min(56vh, 480px);
   display:flex; gap:clamp(14px,1.6vw,22px);
   list-style:none; margin:clamp(26px,4vh,46px) 0 0; padding:0;
   overflow-x:auto; overscroll-behavior-x:contain;
@@ -1815,15 +1823,12 @@ html[data-theme="dark"] .org{ opacity:.74; }
 .reel__t::-webkit-scrollbar{ display:none; }
 
 .reel__s{
-  flex:none;
+  position:relative; flex:none;
   scroll-snap-align:center;
-  opacity:.34; transform:scale(.94);
+  opacity:.3; transform:scale(.94);
   transition:opacity .5s var(--e), transform .5s var(--e);
 }
 .reel__s.is-mid{ opacity:1; transform:none; }
-/* No padding is needed at either end to let the first and last
-   centre: with a copy of the set on each side there is always
-   something beyond the edge of the window. */
 
 /* the generous radius is the whole look: a square-cornered
    rectangle of video reads as an embed, a rounded one reads as a
@@ -1837,43 +1842,118 @@ html[data-theme="dark"] .org{ opacity:.74; }
 .reel__s--tall .vid{ width:calc(var(--h) * 9 / 16); }
 html[data-theme="dark"] .reel .vid{ box-shadow:0 26px 70px -32px rgba(0,0,0,.92); }
 
-.reel__c{
-  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
-  margin:14px 2px 0; max-width:calc(var(--h) * 16 / 9);
+/* a still is a photograph of a room, and a room is not a reliable
+   background for type: the words get their own ground */
+.reel .vid::after{
+  content:''; position:absolute; inset:0 0 auto; height:46%;
+  background:linear-gradient(to bottom, rgba(0,0,0,.52), rgba(0,0,0,0));
+  pointer-events:none;
 }
-.reel__c b{ font-size:clamp(14px,1.4vw,16.5px); font-weight:600; letter-spacing:-.02em; }
-html[dir="rtl"] .reel__c b{ letter-spacing:normal; }
-.reel__c .mono{ color:var(--muted); }
-.reel__s--tall .reel__c{ max-width:calc(var(--h) * 9 / 16); }
 
-/* ---- the controls underneath */
-.reel__u{
-  display:flex; align-items:center; justify-content:center;
-  gap:clamp(14px,2vw,26px);
-  margin-top:clamp(22px,3vh,34px);
+/* ---- the words, on the picture */
+.reel__c{
+  position:absolute; inset:clamp(20px,3.4vh,34px) clamp(16px,2vw,26px) auto;
+  display:grid; justify-items:center; gap:7px;
+  margin:0; text-align:center;
+  color:#fff;
+  text-shadow:0 1px 18px rgba(0,0,0,.45);
+  pointer-events:none;
+  transition:opacity .4s var(--e);
 }
+.reel__c b{
+  font-size:clamp(17px,2vw,26px); font-weight:600;
+  letter-spacing:-.025em; line-height:1.15; text-wrap:balance;
+}
+html[dir="rtl"] .reel__c b{ letter-spacing:normal; line-height:1.4; }
+.reel__c .mono{ color:rgba(255,255,255,.72); font-size:11px; }
+
+/* Only the slide in the middle says its name. A neighbour is there
+   to show the rail carries on, not to be read; two half-visible
+   titles either side of the live one is three things competing. */
+.reel__s:not(.is-mid):not(.is-playing) .reel__c{ opacity:0; }
+
+/* and under it, once the player is up */
+.reel__s.is-playing .vid::after{ display:none; }
+.reel__s.is-playing .reel__c{
+  position:static; margin-top:16px;
+  color:var(--fg); text-shadow:none;
+  max-width:calc(var(--h) * 16 / 9);
+}
+.reel__s.is-playing .reel__c .mono{ color:var(--muted); }
+
+/* ---- the controls, also on the picture */
 .reel__a{
-  width:42px; height:42px; border-radius:var(--r-pill);
+  position:absolute; top:calc(var(--h, 50%) / 2 + clamp(26px,4vh,46px));
+  translate:0 -50%;
+  width:46px; height:46px; border-radius:var(--r-pill);
   display:grid; place-items:center;
-  border:1px solid var(--line-soft); background:transparent;
-  color:var(--muted); cursor:pointer;
-  transition:color .3s var(--e), background-color .3s var(--e),
-             border-color .3s var(--e);
+  border:0; padding:0; cursor:pointer;
+  color:var(--fg);
+  background:color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 2px 14px rgba(0,0,0,.12);
+  transition:background-color .3s var(--e), transform .3s var(--e), opacity .3s var(--e);
+  z-index:2;
 }
+.reel__a--p{ left:clamp(12px,3vw,40px); }
+.reel__a--n{ right:clamp(12px,3vw,40px); }
 .reel__a svg{ width:20px; height:20px; fill:none; stroke:currentColor;
-              stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.reel__a:hover{ color:var(--inv-fg); background:var(--inv-bg); border-color:transparent; }
+              stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.reel__a:hover{ background:var(--bg); transform:translateY(0) scale(1.06); }
 html[dir="rtl"] .reel__a svg{ transform:scaleX(-1); }
 
-.reel__d{ display:flex; align-items:center; gap:8px; }
-.reel__d button{
-  width:20px; height:3px; border-radius:2px; border:0; padding:0;
-  background:var(--line); cursor:pointer;
-  transition:background-color .3s var(--e), width .3s var(--e);
+.reel__u{
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(8px,1vw,14px);
+  margin-top:clamp(22px,3.4vh,34px);
 }
-.reel__d button.is-on{ width:34px; background:var(--fg); }
+
+/* Apple's control: one quiet pill holding the position marks, and
+   the pause beside it. The mark for the slide you are on is not a
+   brighter dot, it is a short track that fills while the slide has
+   its turn — so the row says both where you are and how long you
+   have, and the turn ending is the thing that moves the rail on.
+   A row of equal dots can only answer the first of those. */
+.reel__d{
+  display:flex; align-items:center; gap:clamp(9px,1vw,13px);
+  padding:9px clamp(13px,1.4vw,18px);
+  border-radius:var(--r-pill);
+  background:color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.reel__d button{
+  position:relative; overflow:hidden;
+  width:8px; height:8px; border-radius:var(--r-pill);
+  border:0; padding:0; cursor:pointer;
+  background:color-mix(in srgb, var(--fg) 26%, transparent);
+  transition:width .55s var(--e), background-color .35s var(--e);
+}
+.reel__d button:hover{ background:color-mix(in srgb, var(--fg) 46%, transparent); }
+.reel__d button.is-on{ width:clamp(46px,5vw,64px); }
+/* the fill: a bar held at --p of the track, moved by the clock in
+   app.js rather than by a CSS animation, so one variable covers
+   running, paused, resumed and reversed */
+.reel__d button i{
+  position:absolute; inset:0; transform-origin:left center;
+  transform:scaleX(var(--p, 0));
+  background:var(--fg); border-radius:inherit;
+}
+html[dir="rtl"] .reel__d button i{ transform-origin:right center; }
+.reel__d button:not(.is-on) i{ transform:scaleX(0); }
+
+.reel__pp{
+  width:34px; height:34px; border-radius:var(--r-pill);
+  display:grid; place-items:center; border:0; padding:0; cursor:pointer;
+  color:var(--fg);
+  background:color-mix(in srgb, var(--fg) 7%, transparent);
+  transition:background-color .3s var(--e);
+}
+.reel__pp:hover{ background:color-mix(in srgb, var(--fg) 13%, transparent); }
+.reel__pp svg{ width:17px; height:17px; fill:currentColor; }
+.reel__pp .reel__pp-b, .reel__pp.is-off .reel__pp-a{ display:none; }
+.reel__pp.is-off .reel__pp-b{ display:block; }
 
 @media (max-width:760px){
-  .reel__t{ --h:min(46vh, 340px); }
+  .reel__t{ --h:min(48vh, 360px); }
   .reel__s{ opacity:1; transform:none; }
+  .reel__a{ width:40px; height:40px; }
 }

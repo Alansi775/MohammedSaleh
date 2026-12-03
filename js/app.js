@@ -4,7 +4,7 @@
 ================================================================== */
 
 import { T, LANGS, DIR, LANG_LEVELS } from './i18n.js';
-import { LINKS, METRICS, PIPELINE, PROJECTS, FILTERS, SKILLS, EXPERIENCE } from './data.js';
+import { LINKS, METRICS, PIPELINE, PROJECTS, FILTERS, SKILLS, EXPERIENCE, REEL } from './data.js';
 import { initField } from './field.js';
 import { initTeardown } from './teardown.js';
 import { initSystem } from './scenes.js';
@@ -513,6 +513,10 @@ function renderWork(){
    have to call scrollBy. Nothing to initialise, nothing to break
    when the language changes and the cards are rebuilt.
 ================================================================= */
+/* The words sit on the picture, centred, the way they do on a
+   product page — and step down below it the moment the player takes
+   over, because a title across somebody's video is a title in the
+   way. */
 const slideFor = (p, clone) => `
   <li class="reel__s${p.portraitVideo ? ' reel__s--tall' : ''}"
       data-i="${p.i}"${clone ? ' aria-hidden="true"' : ''}>
@@ -531,7 +535,11 @@ const slideFor = (p, clone) => `
 
 function renderReel(){
   const host = $('#reel'); if (!host) return;
-  const items = PROJECTS.filter(p => p.video).map((p, i) => ({ ...p, i }));
+  /* The order of the reel is its own: it opens on the one that
+     reads best cold, which is not where the project happens to sit
+     in the grid. */
+  const byId = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
+  const items = REEL.map(id => byId[id]).filter(p => p && p.video).map((p, i) => ({ ...p, i }));
   if (!items.length) return;
 
   /* A full copy of the set on each side. Scrolling past the end
@@ -546,7 +554,7 @@ function renderReel(){
 
   const dots = $('#reelDots');
   if (dots) dots.innerHTML = items.map((p, i) =>
-    `<button type="button" aria-label="${esc(t(p.id + '.t'))}"${i ? '' : ' class="is-on"'}></button>`).join('');
+    `<button type="button" aria-label="${esc(t(p.id + '.t'))}"${i ? '' : ' class="is-on"'}><i></i></button>`).join('');
 
   wireReel(host, dots, items.length);
 }
@@ -556,6 +564,7 @@ function renderReel(){
    They are wired once; what belongs to the slides is rebuilt with
    them. */
 let reelWired = false;
+let reelClock = 0;
 
 function wireReel(host, dots, n){
   const kids = () => [...host.children];
@@ -579,15 +588,71 @@ function wireReel(host, dots, n){
   requestAnimationFrame(() => put(n, false));
 
   const step = d => put(current() + d, true);
+
+  /* ---- the clock -------------------------------------------------
+     Each slide gets a turn of a fixed length, and the mark for it
+     fills as the turn runs down. The fill is not decoration: it is
+     the countdown, so the rail moving on is never a surprise.
+
+     It is a clock rather than a CSS animation because it has to
+     stop and carry on: while a video is playing, while the pointer
+     is on the rail, while the section is off screen, while the tab
+     is in the background — and it has to be abandoned outright the
+     moment somebody takes hold of the rail themselves. A paused
+     carousel that resumes under your hand is worse than one that
+     never moved.
+
+     It can also be stopped for good, by the button; Apple has that
+     button because autoplay without one is something done to the
+     reader. */
+  const TURN = 6200;
+  let t0 = 0, held = 0, stopped = false, raf = 0;
+  const bar = () => dots?.querySelector('button.is-on i');
+  const quiet = () => stopped || !seen || document.hidden
+                   || hover || host.querySelector('.is-playing');
+
+  const paint = p => { const b = bar(); if (b) b.style.setProperty('--p', p.toFixed(3)); };
+  const reset = () => { t0 = performance.now(); held = 0; paint(0); };
+
+  const tick = now => {
+    raf = requestAnimationFrame(tick);
+    if (quiet()) { t0 = now - held; return; }
+    held = now - t0;
+    if (held >= TURN) { reset(); step(1); return; }
+    paint(held / TURN);
+  };
+
+  let seen = false, hover = false;
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: .4 })
+    .observe(host);
+
   if (!reelWired) {
     reelWired = true;
-    $('#reelPrev')?.addEventListener('click', ()=> step(-1));
-    $('#reelNext')?.addEventListener('click', ()=> step(1));
+    $('#reelPrev')?.addEventListener('click', ()=> { reset(); step(-1); });
+    $('#reelNext')?.addEventListener('click', ()=> { reset(); step(1); });
     dots?.addEventListener('click', e => {
-      const i = [...dots.children].indexOf(e.target);
-      if (i >= 0) put(+host.dataset.n + i, true);
+      const b = e.target.closest('button'); if (!b) return;
+      const i = [...dots.children].indexOf(b);
+      if (i >= 0) { reset(); put(+host.dataset.n + i, true); }
     });
+    const pp = $('#reelPlay');
+    pp?.addEventListener('click', () => {
+      stopped = !stopped;
+      pp.classList.toggle('is-off', stopped);
+      pp.setAttribute('aria-label', t(stopped ? 'v.play' : 'v.pause'));
+      if (!stopped) reset();
+      else paint(0);
+    });
+    host.addEventListener('pointerenter', ()=> hover = true);
+    host.addEventListener('pointerleave', ()=> hover = false);
+    /* a hand on the rail ends the clock for this visit */
+    host.addEventListener('pointerdown', ()=> { stopped = true;
+      $('#reelPlay')?.classList.add('is-off'); paint(0); });
   }
+
+  cancelAnimationFrame(reelClock);
+  reset();
+  reelClock = raf = requestAnimationFrame(tick);
 
   /* After the scroll settles: mark the middle one, move the dots,
      and if we have wandered into a copy, step back into the real
@@ -597,7 +662,11 @@ function wireReel(host, dots, n){
     const i = current();
     kids().forEach((k, j) => k.classList.toggle('is-mid', j === i));
     const real = ((i - n) % n + n) % n;
-    if (dots) [...dots.children].forEach((d, j) => d.classList.toggle('is-on', j === real));
+    if (dots) [...dots.children].forEach((d, j) => {
+      const on = j === real;
+      if (!on) d.firstElementChild?.style.setProperty('--p', 0);
+      d.classList.toggle('is-on', on);
+    });
     if (i < n || i >= 2 * n) put(n + real, false);
   };
   host.addEventListener('scroll', () => {
@@ -619,6 +688,7 @@ function wireReel(host, dots, n){
 document.addEventListener('click', e => {
   const b = e.target.closest('.vid');
   if (!b || !b.dataset.yt) return;
+  b.closest('.reel__s')?.classList.add('is-playing');
   const f = document.createElement('iframe');
   f.className = 'vid vid--on';
   f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.yt)}`

@@ -205,15 +205,23 @@
     </div>
   </div>
 
-  <ul class="reel__t" id="reel"></ul>
+  <div class="reel__stage">
+    <ul class="reel__t" id="reel"></ul>
 
-  <div class="reel__u">
-    <button class="reel__a" id="reelPrev" type="button" aria-label="Previous">
+    <button class="reel__a reel__a--p" id="reelPrev" type="button" aria-label="Previous">
       <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
     </button>
-    <div class="reel__d" id="reelDots" role="tablist" aria-label="Demos"></div>
-    <button class="reel__a" id="reelNext" type="button" aria-label="Next">
+    <button class="reel__a reel__a--n" id="reelNext" type="button" aria-label="Next">
       <svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+    </button>
+
+  </div>
+
+  <div class="reel__u">
+    <div class="reel__d" id="reelDots" role="tablist" aria-label="Demos"></div>
+    <button class="reel__pp" id="reelPlay" type="button" aria-label="Pause">
+      <svg class="reel__pp-a" viewBox="0 0 24 24"><rect x="8" y="6.5" width="2.6" height="11" rx="1"/><rect x="13.4" y="6.5" width="2.6" height="11" rx="1"/></svg>
+      <svg class="reel__pp-b" viewBox="0 0 24 24"><path d="M9 6.2v11.6L18 12z"/></svg>
     </button>
   </div>
 </section>
