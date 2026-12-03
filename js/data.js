@@ -211,7 +211,7 @@ export const EXPERIENCE = [
     bullets: ['e.mut.1', 'e.mut.2']
   },
   {
-    id: 'lab', org: 'Labcihazlari.com', range: '2024 — 2026', type: 't.part',
+    id: 'lab', org: 'Labcihazlari.com · Bilişim Vadisi, Kocaeli', range: '2024 — 2026', type: 't.part',
     bullets: ['e.lab.1', 'e.lab.2', 'e.lab.3']
   },
   {
