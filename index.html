@@ -192,6 +192,32 @@
   </div>
 </section>
 
+<!-- ========================= REEL =======================
+     The work, running. One frame, the neighbours showing at both
+     edges, and nothing requested from YouTube until somebody
+     presses play.
+================================================================= -->
+<section class="reel" id="demos" aria-labelledby="reelH">
+  <div class="wrap">
+    <div class="head">
+      <span class="kicker mono"><b data-i18n="reel.k"></b></span>
+      <h2 class="display reveal-lines" id="reelH" data-i18n="reel.h"></h2>
+    </div>
+  </div>
+
+  <ul class="reel__t" id="reel"></ul>
+
+  <div class="reel__u">
+    <button class="reel__a" id="reelPrev" type="button" aria-label="Previous">
+      <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+    </button>
+    <div class="reel__d" id="reelDots" role="tablist" aria-label="Demos"></div>
+    <button class="reel__a" id="reelNext" type="button" aria-label="Next">
+      <svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+    </button>
+  </div>
+</section>
+
 <!-- ======================= TEARDOWN =====================
      The gesture pipeline, taken apart on one scroll axis: a
      the band, the network from outside and then from inside it,

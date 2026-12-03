@@ -465,6 +465,8 @@ function renderWork(){
 
   host.innerHTML = PROJECTS.map(p => {
     const wide = p.span === 6;
+    /* The demos live in the reel, in one place and at one size.
+       A card keeps its screenshots, or its drawing. */
     const media = p.media.length
       ? `<div class="shelf ${p.orientation === 'portrait' ? 'shelf--portrait' : ''}">
            ${p.media.map(src => `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join('')}
@@ -498,6 +500,135 @@ function renderWork(){
   applyFilter(filter, true);
   observe('.card');
 }
+
+/* THE REEL
+
+   One place where the work is running, rather than a still buried
+   in each card. Five demos, one frame, the neighbours showing at
+   both edges so it reads as a row you can move along.
+
+   It is a scroll container with snap points, not a carousel. That
+   means a trackpad, a touch screen, a scrollbar and the arrow keys
+   all work before a line of script runs, and the arrows below only
+   have to call scrollBy. Nothing to initialise, nothing to break
+   when the language changes and the cards are rebuilt.
+================================================================= */
+const slideFor = (p, clone) => `
+  <li class="reel__s${p.portraitVideo ? ' reel__s--tall' : ''}"
+      data-i="${p.i}"${clone ? ' aria-hidden="true"' : ''}>
+    <button class="vid" type="button" data-yt="${esc(p.video)}"${clone ? ' tabindex="-1"' : ''}
+            aria-label="${esc(t('v.play'))}: ${esc(t(p.id + '.t'))}">
+      <img src="assets/video/${esc(p.id)}.jpg" alt="" decoding="async">
+      <span class="vid__b" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M9 7.2v9.6L17 12z"/></svg>
+      </span>
+    </button>
+    <p class="reel__c">
+      <b>${esc(t(p.id + '.t'))}</b>
+      <span class="mono">${esc(t('f.' + p.cat))} · ${esc(p.year)}</span>
+    </p>
+  </li>`;
+
+function renderReel(){
+  const host = $('#reel'); if (!host) return;
+  const items = PROJECTS.filter(p => p.video).map((p, i) => ({ ...p, i }));
+  if (!items.length) return;
+
+  /* A full copy of the set on each side. Scrolling past the end
+     lands in a copy, and the scroller is then moved one set back —
+     to a position that is pixel for pixel the one it is already
+     showing, so the jump cannot be seen. That is the whole trick:
+     there is no end to reach. */
+  host.innerHTML = items.map(p => slideFor(p, true)).join('')
+                 + items.map(p => slideFor(p, false)).join('')
+                 + items.map(p => slideFor(p, true)).join('');
+  host.dataset.n = items.length;
+
+  const dots = $('#reelDots');
+  if (dots) dots.innerHTML = items.map((p, i) =>
+    `<button type="button" aria-label="${esc(t(p.id + '.t'))}"${i ? '' : ' class="is-on"'}></button>`).join('');
+
+  wireReel(host, dots, items.length);
+}
+
+/* renderAll() runs again on every change of language, so the
+   controls outside the scroller would collect a listener each time.
+   They are wired once; what belongs to the slides is rebuilt with
+   them. */
+let reelWired = false;
+
+function wireReel(host, dots, n){
+  const kids = () => [...host.children];
+  const mid = () => host.scrollLeft + host.clientWidth / 2;
+  const centreOf = el => el.offsetLeft + el.offsetWidth / 2;
+
+  /* the slide nearest the middle of the window */
+  const current = () => {
+    const m = mid(); let best = 0, d = Infinity;
+    kids().forEach((k, i) => { const x = Math.abs(centreOf(k) - m); if (x < d) { d = x; best = i; } });
+    return best;
+  };
+
+  const put = (i, smooth) => {
+    const k = kids()[i]; if (!k) return;
+    host.scrollTo({ left: centreOf(k) - host.clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' });
+  };
+
+  /* Start on the first of the real set, in the middle, with a
+     neighbour showing on each side. */
+  requestAnimationFrame(() => put(n, false));
+
+  const step = d => put(current() + d, true);
+  if (!reelWired) {
+    reelWired = true;
+    $('#reelPrev')?.addEventListener('click', ()=> step(-1));
+    $('#reelNext')?.addEventListener('click', ()=> step(1));
+    dots?.addEventListener('click', e => {
+      const i = [...dots.children].indexOf(e.target);
+      if (i >= 0) put(+host.dataset.n + i, true);
+    });
+  }
+
+  /* After the scroll settles: mark the middle one, move the dots,
+     and if we have wandered into a copy, step back into the real
+     set without animating. */
+  let idle;
+  const settle = () => {
+    const i = current();
+    kids().forEach((k, j) => k.classList.toggle('is-mid', j === i));
+    const real = ((i - n) % n + n) % n;
+    if (dots) [...dots.children].forEach((d, j) => d.classList.toggle('is-on', j === real));
+    if (i < n || i >= 2 * n) put(n + real, false);
+  };
+  host.addEventListener('scroll', () => {
+    clearTimeout(idle);
+    idle = setTimeout(settle, 90);
+    /* the middle one brightens while the scroll is still moving */
+    const i = current();
+    kids().forEach((k, j) => k.classList.toggle('is-mid', j === i));
+  }, { passive: true });
+  requestAnimationFrame(settle);
+}
+
+/* Press play and the still is replaced by the player.
+
+   Delegated, because the cards are rebuilt whenever the language
+   changes. Nothing from YouTube is loaded before this runs — not
+   the thumbnail, not the script, not the cookie — so five videos on
+   one page cost five of our own JPEGs and nothing else. */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.vid');
+  if (!b || !b.dataset.yt) return;
+  const f = document.createElement('iframe');
+  f.className = 'vid vid--on';
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.yt)}`
+        + '?autoplay=1&playsinline=1&rel=0&modestbranding=1';
+  f.title = b.getAttribute('aria-label') || '';
+  f.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';
+  f.setAttribute('allowfullscreen', '');
+  f.setAttribute('loading', 'lazy');
+  b.replaceWith(f);
+});
 
 function renderFilters(){
   const host = $('#filters'); if (!host) return;
@@ -665,6 +796,7 @@ function renderAll(){
   renderMetrics();
   renderFilters();
   renderWork();
+  renderReel();
   renderStack();
   renderPath();
   renderLangs();

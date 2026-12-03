@@ -38,6 +38,8 @@ const shots = (prefix, n, from = 0) =>
 export const PROJECTS = [
   {
     id: 'pcbai',
+    portraitVideo: true,
+    video: 'JvQUW6NvBrA',
     span: 6,
     year: '2026',
     cat: 'ai',
@@ -68,6 +70,8 @@ export const PROJECTS = [
   },
   {
     id: 'emg',
+    portraitVideo: true,
+    video: 'zpQ3U3m-QEg',
     span: 6,
     year: '2026',
     cat: 'ai',
@@ -96,6 +100,7 @@ export const PROJECTS = [
   },
   {
     id: 'noota',
+    video: '37KYB2-55Kk',
     span: 3,
     year: '2025',
     cat: 'ai',
@@ -109,6 +114,8 @@ export const PROJECTS = [
   },
   {
     id: 'drone',
+    portraitVideo: true,
+    video: 'ygoqMg5XZ6c',
     span: 3,
     year: '2025',
     cat: 'auto',
@@ -123,6 +130,7 @@ export const PROJECTS = [
   },
   {
     id: 'yshop',
+    video: '5tWGJeg-cWQ',
     span: 6,
     year: '2025',
     cat: 'full',
@@ -151,19 +159,21 @@ export const PROJECTS = [
   },
   {
     id: 'smarthome',
+    video: 'SxPO22OO0eE',
     span: 3,
     year: '2024',
     cat: 'iot',
     orientation: 'wide',
     media: [],
     links: [
-      { k: 'l.demo', url: 'https://youtu.be/kYjXQ3d8Pcg' }
+      { k: 'l.demo', url: 'https://youtu.be/SxPO22OO0eE' }
     ],
     stack: ['STM32', 'Face recognition', 'Voice control', 'RFID / NFC', 'Flutter'],
     stat: { v: 'on-device', k: 's.ml' }
   },
   {
     id: 'minibus',
+    video: 'UitvurZKe0U',
     span: 6,
     year: '2025',
     cat: 'full',

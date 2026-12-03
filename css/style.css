@@ -1730,3 +1730,150 @@ html[data-theme="dark"] .org{ opacity:.74; }
 @media (max-width:640px){
   .orgs{ gap:clamp(22px,7vw,34px); }
 }
+
+/* ======================== THE DEMOS ======================
+   A still from the thing running, in place of a drawing of it.
+
+   The still is ours and is served from here: nothing is requested
+   from YouTube — not the thumbnail, not the script, not the cookie
+   — until somebody presses play, at which point the button is
+   replaced by the player in the same box.
+
+   All five stills are cut to one frame and graded together by
+   .source/posters.mjs, so a laboratory bench, a lawn at night and a
+   dark interface read as one set rather than as somebody's camera
+   roll.
+========================================================= */
+.vid{
+  display:block; position:relative;
+  width:100%; aspect-ratio:16 / 9;
+  margin:0; padding:0; border:0;
+  border-radius:var(--r-m);
+  overflow:hidden;
+  background:var(--surface);
+  cursor:pointer;
+  -webkit-appearance:none; appearance:none;
+}
+.vid img{
+  width:100%; height:100%;
+  object-fit:cover; display:block;
+  transition:transform .6s var(--e), filter .4s var(--e);
+}
+.vid:hover img,
+.vid:focus-visible img{ transform:scale(1.025); }
+
+.vid__b{
+  position:absolute; inset:0;
+  display:grid; place-items:center;
+  pointer-events:none;
+}
+.vid__b svg{
+  width:clamp(46px,5vw,58px); height:clamp(46px,5vw,58px);
+  border-radius:50%;
+  background:color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  fill:var(--fg); stroke:none;
+  padding:0; box-sizing:border-box;
+  transition:transform .35s var(--e), background-color .35s var(--e);
+}
+.vid:hover .vid__b svg,
+.vid:focus-visible .vid__b svg{
+  transform:scale(1.07);
+  background:var(--bg);
+}
+
+/* the player takes the box the still was in */
+.vid--on{ border:0; background:#000; }
+
+/* ========================= THE REEL =====================
+   The work, running.
+
+   One height for every slide and a width that follows the shape of
+   the recording, so a landscape demo is wide and a phone recording
+   is narrow and neither has to pretend to be the other. A tall
+   video centred in a wide box with two empty columns beside it is a
+   story, and this is not that.
+
+   It is a scroll container with snap points, so a trackpad, a touch
+   screen and the arrow keys all move it before any script runs. The
+   looping is a full copy of the set on each side: scroll past the
+   end and you land in a copy, and the scroller is then moved one
+   set back to a position pixel for pixel identical to the one it is
+   already showing. There is no end to reach, in either direction.
+========================================================= */
+.reel{ padding-block:var(--sec); overflow:hidden; }
+
+.reel__t{
+  --h:min(54vh, 460px);
+  display:flex; gap:clamp(14px,1.6vw,22px);
+  list-style:none; margin:clamp(26px,4vh,46px) 0 0; padding:0;
+  overflow-x:auto; overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;
+  scrollbar-width:none;
+}
+.reel__t::-webkit-scrollbar{ display:none; }
+
+.reel__s{
+  flex:none;
+  scroll-snap-align:center;
+  opacity:.34; transform:scale(.94);
+  transition:opacity .5s var(--e), transform .5s var(--e);
+}
+.reel__s.is-mid{ opacity:1; transform:none; }
+/* No padding is needed at either end to let the first and last
+   centre: with a copy of the set on each side there is always
+   something beyond the edge of the window. */
+
+/* the generous radius is the whole look: a square-cornered
+   rectangle of video reads as an embed, a rounded one reads as a
+   product */
+.reel .vid{
+  height:var(--h); width:calc(var(--h) * 16 / 9);
+  aspect-ratio:auto;
+  border-radius:clamp(14px,1.5vw,22px);
+  box-shadow:0 1px 2px rgba(0,0,0,.05), 0 26px 60px -30px rgba(0,0,0,.4);
+}
+.reel__s--tall .vid{ width:calc(var(--h) * 9 / 16); }
+html[data-theme="dark"] .reel .vid{ box-shadow:0 26px 70px -32px rgba(0,0,0,.92); }
+
+.reel__c{
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  margin:14px 2px 0; max-width:calc(var(--h) * 16 / 9);
+}
+.reel__c b{ font-size:clamp(14px,1.4vw,16.5px); font-weight:600; letter-spacing:-.02em; }
+html[dir="rtl"] .reel__c b{ letter-spacing:normal; }
+.reel__c .mono{ color:var(--muted); }
+.reel__s--tall .reel__c{ max-width:calc(var(--h) * 9 / 16); }
+
+/* ---- the controls underneath */
+.reel__u{
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(14px,2vw,26px);
+  margin-top:clamp(22px,3vh,34px);
+}
+.reel__a{
+  width:42px; height:42px; border-radius:var(--r-pill);
+  display:grid; place-items:center;
+  border:1px solid var(--line-soft); background:transparent;
+  color:var(--muted); cursor:pointer;
+  transition:color .3s var(--e), background-color .3s var(--e),
+             border-color .3s var(--e);
+}
+.reel__a svg{ width:20px; height:20px; fill:none; stroke:currentColor;
+              stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.reel__a:hover{ color:var(--inv-fg); background:var(--inv-bg); border-color:transparent; }
+html[dir="rtl"] .reel__a svg{ transform:scaleX(-1); }
+
+.reel__d{ display:flex; align-items:center; gap:8px; }
+.reel__d button{
+  width:20px; height:3px; border-radius:2px; border:0; padding:0;
+  background:var(--line); cursor:pointer;
+  transition:background-color .3s var(--e), width .3s var(--e);
+}
+.reel__d button.is-on{ width:34px; background:var(--fg); }
+
+@media (max-width:760px){
+  .reel__t{ --h:min(46vh, 340px); }
+  .reel__s{ opacity:1; transform:none; }
+}
