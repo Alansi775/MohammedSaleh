@@ -565,6 +565,10 @@ function renderReel(){
    them. */
 let reelWired = false;
 let reelClock = 0;
+/* wireReel runs again on every change of language, so what belongs
+   to the window is kept out here and attached once */
+let reelPageMoved = 0;
+addEventListener('scroll', () => { reelPageMoved = performance.now(); }, { passive: true });
 
 function wireReel(host, dots, n){
   const kids = () => [...host.children];
@@ -616,11 +620,19 @@ function wireReel(host, dots, n){
      first entry late — leaves the rail standing still until
      something else nudges it. A rectangle cannot go stale. */
   const onScreen = () => {
-    const r = host.getBoundingClientRect();
-    return r.bottom > 0 && r.top < (innerHeight || 0);
+    const r = host.getBoundingClientRect(), v = innerHeight || 0;
+    /* well on screen, not merely touching an edge: a rail halfway
+       past the bottom of a phone has no business moving itself */
+    return r.bottom > v * .25 && r.top < v * .75;
   };
-  const quiet = () => stopped || document.hidden || hover
-                   || moving || !onScreen() || host.querySelector('.is-playing');
+  /* And not while the page itself is moving. Scrolling one box
+     sideways in the middle of somebody's scroll down the page takes
+     the gesture off them — on a phone the page lurches and lands
+     somewhere else, which is what a carousel quietly stealing the
+     scroller feels like from the outside. */
+  const quiet = () => stopped || document.hidden || hover || moving
+                   || performance.now() - reelPageMoved < 500
+                   || !onScreen() || host.querySelector('.is-playing');
 
   const paint = p => { const b = bar(); if (b) b.style.setProperty('--p', p.toFixed(3)); };
   /* every mark, not only the live one: the next turn's clock starts

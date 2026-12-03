@@ -288,11 +288,19 @@ export function initTeardown(root) {
       roll:  lerp(A.roll, B.roll, e) + b.roll * bump,
       /* A narrow frame has no room beside the drawing, so the
          framing offset collapses and the camera stands further
-         off — otherwise every scene is a close-up of one corner. */
-      zoom:  lerp(A.zoom, B.zoom, e) * lerp(1, .88, bump) * (W < 860 ? .62 : 1),
+         off — otherwise every scene is a close-up of one corner.
+
+         How much further is a ratio, not a step. The scenes were
+         composed on a frame about 1100 wide; on a phone a third of
+         that, so the aircraft takes the same share of the frame it
+         takes on a desk. A fixed step is what left it running off
+         both edges, because a step cannot tell 860 from 390. */
+      zoom:  lerp(A.zoom, B.zoom, e) * lerp(1, .88, bump) * fit(),
       ox:    lerp(A.ox, B.ox, e) * (W < 860 ? 0 : 1)
     };
   }
+
+  const fit = () => Math.min(1, Math.max(.3, (W - 40) / 1100));
 
   function project(pt, c) {
     const x = pt[0] - c.x, y = pt[1] - c.y, z = pt[2] - c.z;

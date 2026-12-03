@@ -1727,8 +1727,20 @@ html[data-theme="dark"] .org{ opacity:.74; }
 .org--almutlaq{ --src:url(../assets/logos/almutlaq.png);     --h:22px; --w:129px; }
 .org--labc    { --src:url(../assets/logos/labcihazlari.png); --h:22px; --w:121px; }
 
+/* A wrapping row of seven marks of seven different widths leaves a
+   ragged edge on a phone — two here, three there, two left over —
+   and a ragged edge reads as an accident. On a narrow screen they
+   go into two columns instead: each mark centred in its own cell,
+   the rows evenly spaced, and the odd one out centred across both.
+   The marks differ in width; the grid does not have to. */
 @media (max-width:640px){
-  .orgs{ gap:clamp(22px,7vw,34px); }
+  .orgs{
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:clamp(26px,6vh,38px) 18px;
+    justify-items:center; align-items:center;
+  }
+  .orgs li{ display:grid; place-items:center; }
+  .orgs li:last-child:nth-child(odd){ grid-column:1 / -1; }
 }
 
 /* ======================== THE DEMOS ======================
@@ -1952,8 +1964,30 @@ html[dir="rtl"] .reel__d button i{ transform-origin:right center; }
 .reel__pp .reel__pp-b, .reel__pp.is-off .reel__pp-a{ display:none; }
 .reel__pp.is-off .reel__pp-b{ display:block; }
 
+/* On a phone a slide is sized by the width of the screen, not by
+   the height of the rail: a 16:9 card at a comfortable height is
+   wider than the phone, and a card wider than the screen loses both
+   its rounded corners and its neighbours — the two things that made
+   it read as a card. So the width is set and the height follows the
+   shape of the recording, which is the same rule as on a desk, read
+   the other way round.
+
+   The arrows go: there is nothing more natural on a touch screen
+   than pushing the rail along with a thumb, and two buttons sitting
+   on the picture only cover it. The marks and the pause stay. */
 @media (max-width:760px){
-  .reel__t{ --h:min(48vh, 360px); }
+  .reel__t{ gap:12px; padding-inline:7vw; align-items:center; }
   .reel__s{ opacity:1; transform:none; }
-  .reel__a{ width:40px; height:40px; }
+  .reel .vid{
+    width:86vw; height:auto; aspect-ratio:16 / 9;
+    border-radius:16px;
+  }
+  /* narrow enough that a phone recording is not three times the
+     height of the one beside it */
+  .reel__s--tall .vid{ width:46vw; aspect-ratio:9 / 16; }
+  .reel__a{ display:none; }
+  .reel__c{ inset:16px 12px auto; }
+  .reel__c b{ font-size:17px; }
+  .reel__s.is-playing .reel__c{ max-width:86vw; }
+  .reel__u{ margin-top:18px; }
 }
