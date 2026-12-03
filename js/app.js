@@ -606,25 +606,40 @@ function wireReel(host, dots, n){
      button because autoplay without one is something done to the
      reader. */
   const TURN = 6200;
-  let t0 = 0, held = 0, stopped = false, raf = 0;
+  let t0 = 0, held = 0, stopped = false, raf = 0, moving = false;
   const bar = () => dots?.querySelector('button.is-on i');
-  const quiet = () => stopped || !seen || document.hidden
-                   || hover || host.querySelector('.is-playing');
+  /* On screen is asked of the rail itself, every frame, rather than
+     watched by an observer: an observer only reports when it
+     crosses its threshold, so anything that leaves the clock
+     holding a stale answer — a rebuild on a change of language, a
+     restore from the back/forward cache, a browser that fires the
+     first entry late — leaves the rail standing still until
+     something else nudges it. A rectangle cannot go stale. */
+  const onScreen = () => {
+    const r = host.getBoundingClientRect();
+    return r.bottom > 0 && r.top < (innerHeight || 0);
+  };
+  const quiet = () => stopped || document.hidden || hover
+                   || moving || !onScreen() || host.querySelector('.is-playing');
 
   const paint = p => { const b = bar(); if (b) b.style.setProperty('--p', p.toFixed(3)); };
-  const reset = () => { t0 = performance.now(); held = 0; paint(0); };
+  /* every mark, not only the live one: the next turn's clock starts
+     while the rail is still travelling, and the mark being left
+     behind must not pick up the first slice of it */
+  const reset = () => {
+    t0 = performance.now(); held = 0;
+    dots?.querySelectorAll('i').forEach(i => i.style.setProperty('--p', 0));
+  };
 
   const tick = now => {
     raf = requestAnimationFrame(tick);
     if (quiet()) { t0 = now - held; return; }
     held = now - t0;
-    if (held >= TURN) { reset(); step(1); return; }
+    if (held >= TURN) { moving = true; reset(); step(1); return; }
     paint(held / TURN);
   };
 
-  let seen = false, hover = false;
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: .4 })
-    .observe(host);
+  let hover = false;
 
   if (!reelWired) {
     reelWired = true;
@@ -659,6 +674,7 @@ function wireReel(host, dots, n){
      set without animating. */
   let idle;
   const settle = () => {
+    moving = false;
     const i = current();
     kids().forEach((k, j) => k.classList.toggle('is-mid', j === i));
     const real = ((i - n) % n + n) % n;
